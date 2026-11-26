@@ -74,7 +74,7 @@ impl AlignmentSplitting {
     }
 
     /// Split the alignment.
-    fn split(&self) {
+    fn split(&self) -> PyResult<()> {
         // Without a partition file, read the charset block of the alignment.
         let input_partition = match &self.input_partition {
             Some(partition) => partition,
@@ -87,11 +87,13 @@ impl AlignmentSplitting {
             &self.output_dir,
             &self.output_fmt,
         );
-        handle.split(
-            input_partition,
-            &self.partition_fmt,
-            &self.output_prefix,
-            !self.check_partition,
-        );
+        handle
+            .try_split(
+                input_partition,
+                &self.partition_fmt,
+                &self.output_prefix,
+                !self.check_partition,
+            )
+            .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))
     }
 }

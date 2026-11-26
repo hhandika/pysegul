@@ -58,7 +58,8 @@ impl PartitionConversion {
             let output_path =
                 construct_partition_path(&self.output_dir.join(file_name), &self.output_format);
             PartitionConverter::new(&input, &self.input_fmt, &output_path, &self.output_format)
-                .convert(&self.datatype, !self.check_partition);
+                .try_convert(&self.datatype, !self.check_partition)
+                .map_err(|e| PyValueError::new_err(e.to_string()))?;
         }
         Ok(())
     }

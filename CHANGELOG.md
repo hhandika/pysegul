@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `qc_profile` option (`'auto'`, `'short-wgs'`, `'amplicon'`, `'long-ont'`, `'long-hifi'`) to `ReadSummary` and `load_read_report()`.
+- Rename read summary `'default'` mode to `'basic'` (`'default'` remains accepted as an alias), and include paired-end (`pairs`) and cohort (`cohort`) summaries plus expanded read quality metrics in `load_read_report()`.
 - Add wheels for Windows ARM64.
 - Build Windows and macOS wheels for every supported Python version.
 

@@ -14,6 +14,6 @@ pyo3 = { version = "0.30.1", features = [
     "extension-module",
     "generate-import-lib",
 ] }
-segul-core = { git = "https://github.com/hhandika/segul.git", branch = "main" }
+segul-core = { git = "https://github.com/hhandika/segul.git", branch = "partition" }
 serde = "1.0"
 serde_json = "1.0"

@@ -8,14 +8,17 @@ use segul_core::stats::{
     contig_report::ContigReport,
     distance_report::DistanceReport,
     fastq::{
-        qc::{overall_status, qc_checks},
+        qc::{QcCheck, effective_profile, overall_status, pair_qc_checks, qc_checks_with_profile},
         report::ReadReport,
     },
 };
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::common::to_py_err;
+use crate::common::{parse, to_py_err};
+
+const QC_PROFILE_ERR: &str =
+    "Invalid QC profile. Valid options: 'auto', 'short-wgs', 'amplicon', 'long-ont', 'long-hifi'";
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(load_align_report, m)?)?;
@@ -47,32 +50,49 @@ fn load_distance_report(py: Python<'_>, path: &str) -> PyResult<Py<PyAny>> {
 }
 
 /// Load a read summary report (`read-report.json`, complete mode) as a dict.
-/// Each sample also has `qc`, the read quality checks, and `qc_status`,
-/// the worst status among them ('Pass', 'Warn', or 'Fail').
+/// Each sample also has `qc`, the read quality checks, `qc_status`,
+/// the worst status among them ('Pass', 'Warn', or 'Fail'), and `qc_profile`.
+/// Matched R1/R2 pairs in `pairs` also include `qc` and `qc_status`.
 #[pyfunction]
-fn load_read_report(py: Python<'_>, path: &str) -> PyResult<Py<PyAny>> {
+#[pyo3(signature = (path, qc_profile=None))]
+fn load_read_report(py: Python<'_>, path: &str, qc_profile: Option<&str>) -> PyResult<Py<PyAny>> {
     let report = ReadReport::from_path(Path::new(path)).map_err(to_py_err)?;
+    let profile = match qc_profile {
+        Some(raw) => parse(raw, QC_PROFILE_ERR)?,
+        None => report.qc_profile,
+    };
     let mut value = serde_json::to_value(&report).map_err(to_py_err)?;
     if let Some(samples) = value["samples"].as_array_mut() {
         for (sample, sample_report) in samples.iter_mut().zip(&report.samples) {
-            let checks = qc_checks(sample_report);
-            let qc: Vec<Value> = checks
-                .iter()
-                .map(|check| {
-                    json!({
-                        "name": check.name,
-                        "value": check.value,
-                        "unit": check.rule.unit,
-                        "status": check.status.label(),
-                        "description": check.rule.description,
-                    })
-                })
-                .collect();
-            sample["qc"] = Value::Array(qc);
+            let checks = qc_checks_with_profile(sample_report, profile);
+            sample["qc"] = Value::Array(checks_to_json(&checks));
             sample["qc_status"] = json!(overall_status(&checks).label());
+            sample["qc_profile"] = json!(effective_profile(sample_report, profile).to_string());
+        }
+    }
+    if let Some(pairs) = value["pairs"].as_array_mut() {
+        for (pair, pair_report) in pairs.iter_mut().zip(&report.pairs) {
+            let checks = pair_qc_checks(pair_report);
+            pair["qc"] = Value::Array(checks_to_json(&checks));
+            pair["qc_status"] = json!(overall_status(&checks).label());
         }
     }
     to_py(py, &value)
+}
+
+fn checks_to_json(checks: &[QcCheck]) -> Vec<Value> {
+    checks
+        .iter()
+        .map(|check| {
+            json!({
+                "name": check.name,
+                "value": check.value,
+                "unit": check.rule.unit,
+                "status": check.status.label(),
+                "description": check.rule.description,
+            })
+        })
+        .collect()
 }
 
 // Round trip through Python's json module, so the result holds only

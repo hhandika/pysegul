@@ -8,7 +8,7 @@ use segul_core::{
         types::{PhredOffset, SeqReadFmt, SummaryMode},
     },
     plot::read::plot_read_summary,
-    stats::fastq::DEFAULT_DUP_SKETCH_SIZE,
+    stats::fastq::{DEFAULT_DUP_SKETCH_SIZE, qc::QcProfile},
 };
 
 use crate::common::{output_dict, parse, to_paths, to_py_err};
@@ -16,19 +16,23 @@ use crate::plot::{PlotOptions, write_plots};
 
 const INPUT_FMT_ERR: &str = "Invalid input format. Valid options: 'auto', 'fastq', 'gzip'";
 const SUMMARY_MODE_ERR: &str =
-    "Invalid summary mode. Valid options: 'default', 'minimal', 'complete'";
+    "Invalid summary mode. Valid options: 'minimal', 'basic', 'complete'";
 const PHRED_ERR: &str = "Invalid phred offset. Valid options: 'auto', '33', '64'";
+const QC_PROFILE_ERR: &str =
+    "Invalid QC profile. Valid options: 'auto', 'short-wgs', 'amplicon', 'long-ont', 'long-hifi'";
 
 /// Summarize FASTQ reads.
 ///
 /// input_fmt: 'auto', 'fastq', or 'gzip'.
-/// mode: 'minimal', 'default', or 'complete'. Complete also writes
-///     per-position statistics and a JSON report.
+/// mode: 'minimal', 'basic', or 'complete' ('default' is accepted as an alias for 'basic').
+///     Complete also writes per-position and relative-position statistics, distributions,
+///     duplication, adapters, overrepresented sequences, paired-end/cohort summaries, and a JSON report.
 /// output_path: Output directory.
 /// output_prefix: Name of the output files.
 /// phred: Quality score offset. 'auto', '33', or '64'.
-/// dup_sketch_size: Reads sampled to estimate duplication in complete mode.
+/// dup_sketch_size: Distinct sequences sampled to estimate duplication in complete mode.
 /// plot: Chart options. Writes charts when set.
+/// qc_profile: Quality-check profile: 'auto', 'short-wgs', 'amplicon', 'long-ont', or 'long-hifi'.
 ///
 /// The run methods return a dict of output paths: 'summary', 'positions',
 /// 'distributions', 'report', and 'plots' (a list).
@@ -41,6 +45,7 @@ pub(crate) struct ReadSummary {
     output_prefix: Option<String>,
     phred: PhredOffset,
     dup_sketch_size: usize,
+    qc_profile: QcProfile,
     plot: Option<PlotOptions>,
 }
 
@@ -54,7 +59,8 @@ impl ReadSummary {
         output_prefix=None,
         phred="auto",
         dup_sketch_size=DEFAULT_DUP_SKETCH_SIZE,
-        plot=None
+        plot=None,
+        qc_profile="auto"
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -65,6 +71,7 @@ impl ReadSummary {
         phred: &str,
         dup_sketch_size: usize,
         plot: Option<PlotOptions>,
+        qc_profile: &str,
     ) -> PyResult<Self> {
         Ok(Self {
             input_files: Vec::new(),
@@ -74,6 +81,7 @@ impl ReadSummary {
             output_prefix,
             phred: parse(phred, PHRED_ERR)?,
             dup_sketch_size,
+            qc_profile: parse(qc_profile, QC_PROFILE_ERR)?,
             plot,
         })
     }
@@ -107,6 +115,7 @@ impl ReadSummary {
         )
         .with_phred(self.phred)
         .with_dup_sketch_size(self.dup_sketch_size)
+        .with_qc_profile(self.qc_profile)
         .try_summarize()
         .map_err(to_py_err)?;
         let plots = write_plots(self.plot.as_ref(), &self.output_path, prefix, |writer| {
