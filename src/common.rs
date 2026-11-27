@@ -5,7 +5,13 @@ use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
 use pyo3::{exceptions::PyValueError, prelude::*, types::PyDict};
-use segul_core::helper::types::OutputFmt;
+use segul_core::{
+    helper::types::OutputFmt,
+    report::{ChecksumMode, FrontendInfo, ReportContext, RunReport},
+};
+
+pub const CHECKSUM_ERR: &str =
+    "Invalid checksum mode. Valid options: 'none', 'outputs', 'inputs', 'all'";
 
 pub const SEQ_OUTPUT_FMT_ERR: &str = "Invalid output format. \
     Valid options: 'fasta', 'nexus', 'phylip', \
@@ -58,4 +64,35 @@ pub fn output_dict<'py>(
         dict.set_item(name, path.map(path_str))?;
     }
     Ok(dict)
+}
+
+/// Parse an optional checksum mode string, falling back to `SEGUL_CHECKSUM` / `none`.
+pub fn parse_checksum(value: Option<&str>) -> PyResult<ChecksumMode> {
+    match value {
+        Some(raw) => parse(raw, CHECKSUM_ERR),
+        None => Ok(ChecksumMode::from_env()),
+    }
+}
+
+/// Build a [`ReportContext`] attributing the run to `pysegul`.
+pub fn report_context(checksum: ChecksumMode, input_dir: Option<&Path>) -> ReportContext {
+    ReportContext::new(FrontendInfo::python(env!("CARGO_PKG_VERSION")), checksum)
+        .with_input_dir(input_dir.map(Path::to_path_buf))
+}
+
+/// Append chart paths written after a task to its unified `report.json`.
+pub fn append_plots_to_report(
+    report_path: &Path,
+    output_dir: &Path,
+    plots: &[String],
+) -> PyResult<()> {
+    if plots.is_empty() {
+        return Ok(());
+    }
+    let extra: Vec<(&str, PathBuf)> = plots.iter().map(|p| ("plot", PathBuf::from(p))).collect();
+    let mut report = RunReport::from_path(report_path).map_err(to_py_err)?;
+    report
+        .append_outputs(&extra, output_dir)
+        .map_err(to_py_err)?;
+    report.write(report_path).map_err(to_py_err)
 }

@@ -7,9 +7,10 @@ use segul_core::{
         partition::construct_partition_path,
         types::{DataType, PartitionFmt},
     },
+    report::{ChecksumMode, report_path},
 };
 
-use crate::common::{SEQ_DATA_TYPE_ERR, parse};
+use crate::common::{SEQ_DATA_TYPE_ERR, parse, parse_checksum, path_str, report_context};
 
 use super::PARTITION_FMT_ERR;
 
@@ -27,18 +28,21 @@ pub(crate) struct PartitionConversion {
     output_dir: PathBuf,
     output_format: PartitionFmt,
     check_partition: bool,
+    checksum: ChecksumMode,
+    last_report: Option<PathBuf>,
 }
 
 #[pymethods]
 impl PartitionConversion {
     #[new]
-    #[pyo3(signature = (input_fmt, datatype, output_dir, output_fmt, check_partition=true))]
+    #[pyo3(signature = (input_fmt, datatype, output_dir, output_fmt, check_partition=true, checksum=None))]
     fn new(
         input_fmt: &str,
         datatype: &str,
         output_dir: &str,
         output_fmt: &str,
         check_partition: bool,
+        checksum: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_fmt: parse(input_fmt, PARTITION_FMT_ERR)?,
@@ -46,11 +50,20 @@ impl PartitionConversion {
             output_dir: PathBuf::from(output_dir),
             output_format: parse(output_fmt, PARTITION_FMT_ERR)?,
             check_partition,
+            checksum: parse_checksum(checksum)?,
+            last_report: None,
         })
     }
 
+    /// Path to the last written `report.json`, if run.
+    #[getter]
+    fn report_path(&self) -> Option<String> {
+        self.last_report.as_deref().map(path_str)
+    }
+
     /// Convert the given partition files.
-    fn from_files(&self, input_files: Vec<String>) -> PyResult<()> {
+    fn from_files(&mut self, input_files: Vec<String>) -> PyResult<()> {
+        let ctx = report_context(self.checksum, None);
         for input in input_files.iter().map(PathBuf::from) {
             let file_name = input.file_name().ok_or_else(|| {
                 PyValueError::new_err(format!("Invalid file name: {}", input.display()))
@@ -58,8 +71,10 @@ impl PartitionConversion {
             let output_path =
                 construct_partition_path(&self.output_dir.join(file_name), &self.output_format);
             PartitionConverter::new(&input, &self.input_fmt, &output_path, &self.output_format)
-                .try_convert(&self.datatype, !self.check_partition)
+                .with_report_context(ctx.clone())
+                .try_convert_with_report(&self.datatype, !self.check_partition)
                 .map_err(|e| PyValueError::new_err(e.to_string()))?;
+            self.last_report = Some(report_path(&self.output_dir, None));
         }
         Ok(())
     }

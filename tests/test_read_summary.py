@@ -18,7 +18,8 @@ def test_read_summary(tmp_path):
         assert output_path.exists()
         assert outputs['summary'].endswith('read_summary_read-summary.csv')
         results = listdir(output_path)
-        assert len(results) == 1
+        assert 'read_summary_report.json' in results
+        assert len([f for f in results if not f.endswith('report.json')]) == 1
 
 def test_read_summary_complete(tmp_path):
     output_path = tmp_path.joinpath('results')

@@ -1,8 +1,15 @@
-//! Load the JSON reports written by the summary classes into Python dicts.
+//! Load, verify, replay, and export unified `report.json` and workflow files.
 
 use std::path::Path;
 
-use pyo3::{prelude::*, types::PyModule};
+use pyo3::{exceptions::PyValueError, prelude::*, types::PyModule};
+use segul_core::report::{
+    FrontendInfo, RunReport,
+    methods::{MethodsFormat, render_methods_from_path},
+    replay::{ReplayOptions, replay_report, replay_workflow},
+    verify::{VerifyScope, verify_report as core_verify_report},
+    workflow::WorkflowRecipe,
+};
 use segul_core::stats::{
     align_report::AlignReport,
     contig_report::ContigReport,
@@ -15,16 +22,24 @@ use segul_core::stats::{
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::common::{parse, to_py_err};
+use crate::common::{parse, parse_checksum, to_paths, to_py_err};
 
 const QC_PROFILE_ERR: &str =
     "Invalid QC profile. Valid options: 'auto', 'short-wgs', 'amplicon', 'long-ont', 'long-hifi'";
+const SCOPE_ERR: &str = "Invalid verification scope. Valid options: 'all', 'inputs', 'outputs'";
+const METHODS_FMT_ERR: &str = "Invalid methods format. Valid options: 'markdown', 'text'";
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(load_align_report, m)?)?;
     m.add_function(wrap_pyfunction!(load_contig_report, m)?)?;
     m.add_function(wrap_pyfunction!(load_distance_report, m)?)?;
     m.add_function(wrap_pyfunction!(load_read_report, m)?)?;
+    m.add_function(wrap_pyfunction!(load_report, m)?)?;
+    m.add_function(wrap_pyfunction!(verify_report, m)?)?;
+    m.add_function(wrap_pyfunction!(run_report, m)?)?;
+    m.add_function(wrap_pyfunction!(run_workflow, m)?)?;
+    m.add_function(wrap_pyfunction!(export_workflow, m)?)?;
+    m.add_function(wrap_pyfunction!(export_methods, m)?)?;
     Ok(())
 }
 
@@ -78,6 +93,143 @@ fn load_read_report(py: Python<'_>, path: &str, qc_profile: Option<&str>) -> PyR
         }
     }
     to_py(py, &value)
+}
+
+/// Load a unified Schema v2 `report.json` file as a dict.
+#[pyfunction]
+fn load_report(py: Python<'_>, path: &str) -> PyResult<Py<PyAny>> {
+    let report = RunReport::from_path(Path::new(path)).map_err(to_py_err)?;
+    to_py(py, &report)
+}
+
+/// Verify SHA-256 checksums and file sizes recorded in a v2 `report.json`.
+///
+/// scope: 'all', 'inputs', or 'outputs'.
+/// input_dir: Override base directory for input files when the report moved.
+/// output_dir: Override output directory for output files when moved.
+#[pyfunction]
+#[pyo3(signature = (path, scope="all", input_dir=None, output_dir=None))]
+fn verify_report(
+    py: Python<'_>,
+    path: &str,
+    scope: &str,
+    input_dir: Option<&str>,
+    output_dir: Option<&str>,
+) -> PyResult<Py<PyAny>> {
+    let scope = match scope.to_ascii_lowercase().as_str() {
+        "all" => VerifyScope::All,
+        "inputs" => VerifyScope::Inputs,
+        "outputs" => VerifyScope::Outputs,
+        _ => {
+            return Err(PyValueError::new_err(format!(
+                "{} Got '{}'.",
+                SCOPE_ERR, scope
+            )));
+        }
+    };
+    let result = core_verify_report(
+        Path::new(path),
+        input_dir.map(Path::new),
+        output_dir.map(Path::new),
+        scope,
+    )
+    .map_err(to_py_err)?;
+    to_py(py, &result)
+}
+
+/// Replay a v2 `report.json` task into `output_dir`, returning the new report dict.
+#[pyfunction]
+#[pyo3(signature = (path, output_dir, input_dir=None, checksum=None, verify_inputs=true))]
+fn run_report(
+    py: Python<'_>,
+    path: &str,
+    output_dir: &str,
+    input_dir: Option<&str>,
+    checksum: Option<&str>,
+    verify_inputs: bool,
+) -> PyResult<Py<PyAny>> {
+    let checksum_mode = checksum.map(|c| parse_checksum(Some(c))).transpose()?;
+    let opts = ReplayOptions {
+        input_base: input_dir.map(|p| Path::new(p).to_path_buf()),
+        output_dir: Some(Path::new(output_dir).to_path_buf()),
+        verify_inputs,
+        checksum_mode,
+        frontend: FrontendInfo::python(env!("CARGO_PKG_VERSION")),
+    };
+    let report = replay_report(Path::new(path), &opts).map_err(to_py_err)?;
+    to_py(py, &report)
+}
+
+/// Replay a multi-step `segul-workflow.json` recipe into `output_dir`.
+#[pyfunction]
+#[pyo3(signature = (path, output_dir, input_dir=None, checksum=None, verify_inputs=true))]
+fn run_workflow(
+    py: Python<'_>,
+    path: &str,
+    output_dir: &str,
+    input_dir: Option<&str>,
+    checksum: Option<&str>,
+    verify_inputs: bool,
+) -> PyResult<Py<PyAny>> {
+    let checksum_mode = checksum.map(|c| parse_checksum(Some(c))).transpose()?;
+    let opts = ReplayOptions {
+        input_base: input_dir.map(|p| Path::new(p).to_path_buf()),
+        output_dir: Some(Path::new(output_dir).to_path_buf()),
+        verify_inputs,
+        checksum_mode,
+        frontend: FrontendInfo::python(env!("CARGO_PKG_VERSION")),
+    };
+    let reports = replay_workflow(Path::new(path), &opts).map_err(to_py_err)?;
+    to_py(py, &reports)
+}
+
+/// Export a multi-step `segul-workflow.json` from one leaf report (walking
+/// `parent_reports`) or from an explicit ordered list of `report.json` paths.
+#[pyfunction]
+#[pyo3(signature = (report_paths, output_path, name=None))]
+fn export_workflow(
+    py: Python<'_>,
+    report_paths: Vec<String>,
+    output_path: &str,
+    name: Option<&str>,
+) -> PyResult<Py<PyAny>> {
+    if report_paths.is_empty() {
+        return Err(PyValueError::new_err(
+            "At least one report.json path is required.",
+        ));
+    }
+    let recipe = if report_paths.len() == 1 {
+        WorkflowRecipe::from_report_chain(Path::new(&report_paths[0]), name).map_err(to_py_err)?
+    } else {
+        let paths = to_paths(report_paths);
+        WorkflowRecipe::from_report_paths(&paths, name).map_err(to_py_err)?
+    };
+    recipe.write(Path::new(output_path)).map_err(to_py_err)?;
+    to_py(py, &recipe)
+}
+
+/// Render publication-ready Methods text ('markdown' or 'text') from `report_path`.
+#[pyfunction]
+#[pyo3(signature = (report_path, format="markdown", include_chain=true, output_path=None))]
+fn export_methods(
+    report_path: &str,
+    format: &str,
+    include_chain: bool,
+    output_path: Option<&str>,
+) -> PyResult<String> {
+    let fmt: MethodsFormat = parse(format, METHODS_FMT_ERR)?;
+    let rendered =
+        render_methods_from_path(Path::new(report_path), include_chain, fmt).map_err(to_py_err)?;
+    if let Some(out) = output_path {
+        let out_path = Path::new(out);
+        if let Some(parent) = out_path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            std::fs::create_dir_all(parent).map_err(to_py_err)?;
+        }
+        std::fs::write(out_path, &rendered).map_err(to_py_err)?;
+    }
+    Ok(rendered)
 }
 
 fn checks_to_json(checks: &[QcCheck]) -> Vec<Value> {

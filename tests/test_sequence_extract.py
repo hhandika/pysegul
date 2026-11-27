@@ -21,21 +21,22 @@ def test_sequence_extract(tmp_path):
     assert output_path.exists()
     # Check if the output directory contains the expected files
     results = os.listdir(output_path)
-    assert len(results) == 2
+    assert 'report.json' in results
+    assert len([f for f in results if not f.endswith('report.json')]) == 2
     # Clean up output directory before the next test
     for i in results:
         os.remove(output_path.joinpath(i))
     extract.extract_id_list(['ABCD'])
     assert output_path.exists()
     results = os.listdir(output_path)
-    assert len(results) == 4
+    assert len([f for f in results if not f.endswith('report.json')]) == 4
 
 def test_sequence_extract_id_file(tmp_path):
     output_path = tmp_path.joinpath('results')
     extract = pysegul.SequenceExtraction('nexus', 'dna', str(output_path), 'fasta')
     extract.input_dir = 'tests/align-data'
     extract.extract_id_file('tests/id-data/ids.txt')
-    assert len(os.listdir(output_path)) == 4
+    assert len([f for f in os.listdir(output_path) if not f.endswith('report.json')]) == 4
 
 
 def test_sequence_extract_missing_id_file(tmp_path):

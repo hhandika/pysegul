@@ -30,4 +30,5 @@ def test_align_summary_per_locus(tmp_path):
         'nexus', 'dna', str(output_path), 5, per_locus=True
         )
     summary.from_dir('tests/align-data')
-    assert len(listdir(output_path)) == 4
+    assert len([f for f in listdir(output_path) if not f.endswith('report.json')]) == 4
+    assert summary.report_path is not None

@@ -24,7 +24,9 @@ def test_align_concatenation(tmp_path):
     assert output_path.exists()
     # Check if the output directory contains the expected files
     results = listdir(output_path)
-    assert len(results) == 2
+    assert 'concatenated_report.json' in results
+    assert concat.report_path is not None
+    assert len([f for f in results if not f.endswith('report.json')]) == 2
 
 def test_concat_alignments_from_list(tmp_path):
     files: list = ['tests/align-data/gene_1.nex', 'tests/align-data/gene_2.nex']
@@ -42,4 +44,6 @@ def test_concat_alignments_from_list(tmp_path):
     assert output_path.exists()
     # Check if the output directory contains the expected files
     results = listdir(output_path)
-    assert len(results) == 2
+    assert 'concatenated_report.json' in results
+    assert concat.report_path is not None
+    assert len([f for f in results if not f.endswith('report.json')]) == 2

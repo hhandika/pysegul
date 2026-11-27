@@ -1,6 +1,6 @@
 //! Transpose locus alignments into per-sample sequence files.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use pyo3::prelude::*;
 use segul_core::{
@@ -9,9 +9,13 @@ use segul_core::{
         finder::SeqFileFinder,
         types::{DataType, InputFmt, OutputFmt},
     },
+    report::{ChecksumMode, report_path},
 };
 
-use crate::common::{SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse, to_paths};
+use crate::common::{
+    SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse, parse_checksum, path_str,
+    report_context, to_paths, to_py_err,
+};
 
 /// Transpose locus alignments into per-sample sequence files.
 /// Each output file contains all loci for a single sample,
@@ -24,48 +28,72 @@ use crate::common::{SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, pa
 #[pyclass]
 pub(crate) struct SequenceTranspose {
     input_files: Vec<PathBuf>,
+    input_dir: Option<PathBuf>,
     input_fmt: InputFmt,
     datatype: DataType,
     output_path: PathBuf,
     output_fmt: OutputFmt,
+    checksum: ChecksumMode,
+    last_report: Option<PathBuf>,
 }
 
 #[pymethods]
 impl SequenceTranspose {
     #[new]
-    #[pyo3(signature = (input_fmt, datatype, output_path, output_fmt="fasta"))]
-    fn new(input_fmt: &str, datatype: &str, output_path: &str, output_fmt: &str) -> PyResult<Self> {
+    #[pyo3(signature = (input_fmt, datatype, output_path, output_fmt="fasta", checksum=None))]
+    fn new(
+        input_fmt: &str,
+        datatype: &str,
+        output_path: &str,
+        output_fmt: &str,
+        checksum: Option<&str>,
+    ) -> PyResult<Self> {
         Ok(Self {
             input_files: Vec::new(),
+            input_dir: None,
             input_fmt: parse(input_fmt, SEQ_INPUT_FMT_ERR)?,
             datatype: parse(datatype, SEQ_DATA_TYPE_ERR)?,
             output_path: PathBuf::from(output_path),
             output_fmt: parse(output_fmt, SEQ_OUTPUT_FMT_ERR)?,
+            checksum: parse_checksum(checksum)?,
+            last_report: None,
         })
     }
 
+    /// Path to the last written `report.json`, if run.
+    #[getter]
+    fn report_path(&self) -> Option<String> {
+        self.last_report.as_deref().map(path_str)
+    }
+
     /// Transpose the given alignment files.
-    fn from_files(&mut self, input_files: Vec<String>) {
+    fn from_files(&mut self, input_files: Vec<String>) -> PyResult<()> {
+        self.input_dir = None;
         self.input_files = to_paths(input_files);
-        self.transpose();
+        self.transpose()
     }
 
     /// Transpose the alignment files in a directory.
-    fn from_dir(&mut self, input_dir: &str) {
-        let input_dir = Path::new(input_dir);
-        self.input_files = SeqFileFinder::new(input_dir).find(&self.input_fmt);
-        self.transpose();
+    fn from_dir(&mut self, input_dir: &str) -> PyResult<()> {
+        let dir = PathBuf::from(input_dir);
+        self.input_files = SeqFileFinder::new(&dir).find(&self.input_fmt);
+        self.input_dir = Some(dir);
+        self.transpose()
     }
 }
 
 impl SequenceTranspose {
-    fn transpose(&self) {
+    fn transpose(&mut self) -> PyResult<()> {
         Transpose::new(
             &self.input_fmt,
             &self.datatype,
             &self.output_path,
             &self.output_fmt,
         )
-        .transpose(&self.input_files);
+        .with_report_context(report_context(self.checksum, self.input_dir.as_deref()))
+        .transpose_with_report(&self.input_files)
+        .map_err(to_py_err)?;
+        self.last_report = Some(report_path(&self.output_path, None));
+        Ok(())
     }
 }

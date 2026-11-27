@@ -14,6 +14,38 @@ def load_align_report(path: str) -> Dict[str, Any]: ...
 def load_contig_report(path: str) -> Dict[str, Any]: ...
 def load_distance_report(path: str) -> Dict[str, Any]: ...
 def load_read_report(path: str, qc_profile: Optional[str] = None) -> Dict[str, Any]: ...
+def load_report(path: str) -> Dict[str, Any]: ...
+def verify_report(
+    path: str,
+    scope: str = "all",
+    input_dir: Optional[str] = None,
+    output_dir: Optional[str] = None,
+) -> Dict[str, Any]: ...
+def run_report(
+    path: str,
+    output_dir: str,
+    input_dir: Optional[str] = None,
+    checksum: Optional[str] = None,
+    verify_inputs: bool = True,
+) -> Dict[str, Any]: ...
+def run_workflow(
+    path: str,
+    output_dir: str,
+    input_dir: Optional[str] = None,
+    checksum: Optional[str] = None,
+    verify_inputs: bool = True,
+) -> List[Dict[str, Any]]: ...
+def export_workflow(
+    report_paths: List[str],
+    output_path: str,
+    name: Optional[str] = None,
+) -> Dict[str, Any]: ...
+def export_methods(
+    report_path: str,
+    format: str = "markdown",
+    include_chain: bool = True,
+    output_path: Optional[str] = None,
+) -> str: ...
 
 # Plots
 
@@ -32,6 +64,8 @@ class PlotOptions:
 
 @final
 class AlignmentConcatenation:
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
         cls,
         input_fmt: str,
@@ -40,12 +74,16 @@ class AlignmentConcatenation:
         output_fmt: str,
         partition_fmt: str,
         output_prefix: Optional[str] = None,
+        sort_sequence: bool = False,
+        checksum: Optional[str] = None,
     ) -> "AlignmentConcatenation": ...
     def from_files(self, input_files: List[str]) -> None: ...
     def from_dir(self, input_dir: str) -> None: ...
 
 @final
 class AlignmentConversion:
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
         cls,
         input_fmt: str,
@@ -53,12 +91,15 @@ class AlignmentConversion:
         output_path: str,
         output_fmt: str,
         sort_sequence: bool = False,
+        checksum: Optional[str] = None,
     ) -> "AlignmentConversion": ...
     def from_files(self, input_files: List[str]) -> None: ...
     def from_dir(self, input_dir: str) -> None: ...
 
 @final
 class AlignmentDistance:
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
         cls,
         input_fmt: str,
@@ -70,6 +111,7 @@ class AlignmentDistance:
         long_format: bool = False,
         output_prefix: Optional[str] = None,
         plot: Optional[PlotOptions] = None,
+        checksum: Optional[str] = None,
     ) -> "AlignmentDistance": ...
     def group_by_delimiter(self, delimiter: str, fields: int) -> None: ...
     def group_by_regex(self, pattern: str) -> None: ...
@@ -82,6 +124,8 @@ class AlignmentDistance:
 class AlignmentFiltering:
     input_files: List[str]
     input_dir: str
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
         cls,
         input_fmt: str,
@@ -91,6 +135,7 @@ class AlignmentFiltering:
         is_concat: bool = False,
         prefix: Optional[str] = None,
         partition_fmt: Optional[str] = None,
+        checksum: Optional[str] = None,
     ) -> "AlignmentFiltering": ...
     def minimal_taxa(self, percent_taxa: float) -> None: ...
     def minimal_taxa_count(self, min_taxa: int) -> None: ...
@@ -104,6 +149,8 @@ class AlignmentFiltering:
 
 @final
 class AlignmentSplitting:
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
         cls,
         input_path: str,
@@ -115,11 +162,14 @@ class AlignmentSplitting:
         check_partition: bool = True,
         input_partition: Optional[str] = None,
         output_prefix: Optional[str] = None,
+        checksum: Optional[str] = None,
     ) -> "AlignmentSplitting": ...
     def split(self) -> None: ...
 
 @final
 class AlignmentSummary:
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
         cls,
         input_fmt: str,
@@ -129,6 +179,7 @@ class AlignmentSummary:
         output_prefix: Optional[str] = None,
         per_locus: bool = False,
         plot: Optional[PlotOptions] = None,
+        checksum: Optional[str] = None,
     ) -> "AlignmentSummary": ...
     def from_files(self, input_files: List[str]) -> _OutputPaths: ...
     def from_dir(self, input_dir: str) -> _OutputPaths: ...
@@ -137,26 +188,38 @@ class AlignmentSummary:
 class AlignmentTrimming:
     input_files: List[str]
     input_dir: str
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
-        cls, input_fmt: str, datatype: str, output_path: str, output_fmt: str
+        cls,
+        input_fmt: str,
+        datatype: str,
+        output_path: str,
+        output_fmt: str,
+        checksum: Optional[str] = None,
     ) -> "AlignmentTrimming": ...
     def missing_data(self, max_missing: float) -> None: ...
     def parsimony_inf(self, threshold: int) -> None: ...
 
 @final
 class AlignmentUnalignment:
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
         cls,
         input_fmt: str,
         datatype: str,
         output_path: str,
         output_fmt: str = "fasta",
+        checksum: Optional[str] = None,
     ) -> "AlignmentUnalignment": ...
     def from_files(self, input_files: List[str]) -> None: ...
     def from_dir(self, input_dir: str) -> None: ...
 
 @final
 class PartitionConversion:
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
         cls,
         input_fmt: str,
@@ -164,6 +227,7 @@ class PartitionConversion:
         output_dir: str,
         output_fmt: str,
         check_partition: bool = True,
+        checksum: Optional[str] = None,
     ) -> "PartitionConversion": ...
     def from_files(self, input_files: List[str]) -> None: ...
 
@@ -171,6 +235,8 @@ class PartitionConversion:
 
 @final
 class ReadSummary:
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
         cls,
         input_fmt: str,
@@ -181,24 +247,30 @@ class ReadSummary:
         dup_sketch_size: int = 100000,
         plot: Optional[PlotOptions] = None,
         qc_profile: str = "auto",
+        checksum: Optional[str] = None,
     ) -> "ReadSummary": ...
     def from_files(self, input_files: List[str]) -> _OutputPaths: ...
     def from_dir(self, input_dir: str) -> _OutputPaths: ...
 
 @final
 class ContigSummary:
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
         cls,
         input_fmt: str,
         output_dir: str,
         output_prefix: Optional[str] = None,
         plot: Optional[PlotOptions] = None,
+        checksum: Optional[str] = None,
     ) -> "ContigSummary": ...
     def from_files(self, input_files: List[str]) -> _OutputPaths: ...
     def from_dir(self, input_dir: str) -> _OutputPaths: ...
 
 @final
 class MafConversion:
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
         cls,
         output_path: str,
@@ -215,12 +287,15 @@ class MafConversion:
         min_score: Optional[float] = None,
         write_unmatched: bool = False,
         output_prefix: Optional[str] = None,
+        checksum: Optional[str] = None,
     ) -> "MafConversion": ...
     def from_files(self, input_files: List[str]) -> Dict[str, int]: ...
     def from_dir(self, input_dir: str) -> Dict[str, int]: ...
 
 @final
 class MafSummary:
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
         cls,
         output_path: str,
@@ -229,6 +304,7 @@ class MafSummary:
         ref_species: Optional[str] = None,
         species: Optional[List[str]] = None,
         plot: Optional[PlotOptions] = None,
+        checksum: Optional[str] = None,
     ) -> "MafSummary": ...
     def from_files(self, input_files: List[str]) -> _OutputPaths: ...
     def from_dir(self, input_dir: str) -> _OutputPaths: ...
@@ -237,6 +313,8 @@ class MafSummary:
 
 @final
 class IDExtraction:
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
         cls,
         input_fmt: str,
@@ -244,6 +322,7 @@ class IDExtraction:
         output_path: str,
         map_id: bool = False,
         output_prefix: Optional[str] = None,
+        checksum: Optional[str] = None,
     ) -> "IDExtraction": ...
     def from_files(self, input_files: List[str]) -> None: ...
     def from_dir(self, input_dir: str) -> None: ...
@@ -252,6 +331,8 @@ class IDExtraction:
 class SequenceAddition:
     input_files: List[str]
     input_dir: str
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
         cls,
         input_fmt: str,
@@ -259,6 +340,7 @@ class SequenceAddition:
         output_path: str,
         output_fmt: str = "fasta",
         added_only: bool = False,
+        checksum: Optional[str] = None,
     ) -> "SequenceAddition": ...
     def add_to_files(self, dest_files: List[str], dest_fmt: str = "auto") -> None: ...
     def add_to_dir(self, dest_dir: str, dest_fmt: str = "auto") -> None: ...
@@ -268,8 +350,15 @@ class SequenceAddition:
 class SequenceExtraction:
     input_files: List[str]
     input_dir: str
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
-        cls, input_fmt: str, datatype: str, output_path: str, output_format: str
+        cls,
+        input_fmt: str,
+        datatype: str,
+        output_path: str,
+        output_format: str,
+        checksum: Optional[str] = None,
     ) -> "SequenceExtraction": ...
     def extract_regex(self, regex: str) -> None: ...
     def extract_id_list(self, list: List[str]) -> None: ...
@@ -279,8 +368,15 @@ class SequenceExtraction:
 class SequenceFiltering:
     input_files: List[str]
     input_dir: str
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
-        cls, input_fmt: str, datatype: str, output_path: str, output_fmt: str
+        cls,
+        input_fmt: str,
+        datatype: str,
+        output_path: str,
+        output_fmt: str,
+        checksum: Optional[str] = None,
     ) -> "SequenceFiltering": ...
     def minimal_length(self, min_length: int) -> None: ...
     def maximal_length(self, max_length: int) -> None: ...
@@ -290,8 +386,15 @@ class SequenceFiltering:
 class SequenceRemoval:
     input_files: List[str]
     input_dir: str
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
-        cls, input_fmt: str, datatype: str, output_path: str, output_format: str
+        cls,
+        input_fmt: str,
+        datatype: str,
+        output_path: str,
+        output_format: str,
+        checksum: Optional[str] = None,
     ) -> "SequenceRemoval": ...
     def remove_regex(self, regex: str) -> None: ...
     def remove_id_list(self, id: List[str]) -> None: ...
@@ -300,6 +403,8 @@ class SequenceRemoval:
 class SequenceRenaming:
     input_files: List[str]
     input_dir: str
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
         cls,
         input_fmt: str,
@@ -307,6 +412,7 @@ class SequenceRenaming:
         output_path: str,
         output_format: str,
         dry_run: bool = False,
+        checksum: Optional[str] = None,
     ) -> "SequenceRenaming": ...
     def replace_id(self, names: List[Tuple[str, str]]) -> None: ...
     def replace_id_from_file(self, path: str) -> None: ...
@@ -317,6 +423,8 @@ class SequenceRenaming:
 
 @final
 class SequenceTranslation:
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
         cls,
         input_fmt: str,
@@ -325,18 +433,22 @@ class SequenceTranslation:
         output_format: str,
         table: str = "1",
         reading_frame: Optional[int] = None,
+        checksum: Optional[str] = None,
     ) -> "SequenceTranslation": ...
     def from_files(self, input_files: List[str]) -> None: ...
     def from_dir(self, input_dir: str) -> None: ...
 
 @final
 class SequenceTranspose:
+    @property
+    def report_path(self) -> Optional[str]: ...
     def __new__(
         cls,
         input_fmt: str,
         datatype: str,
         output_path: str,
         output_fmt: str = "fasta",
+        checksum: Optional[str] = None,
     ) -> "SequenceTranspose": ...
     def from_files(self, input_files: List[str]) -> None: ...
     def from_dir(self, input_dir: str) -> None: ...

@@ -20,11 +20,12 @@ def test_sequence_remove(tmp_path):
     assert output_path.exists()
     # Check if the output directory contains the expected files
     results = os.listdir(output_path)
-    assert len(results) == 4
+    assert 'report.json' in results
+    assert len([f for f in results if not f.endswith('report.json')]) == 4
     for i in results:
         os.remove(output_path.joinpath(i))
     remove.remove_id_list(['ABCD'])
     assert output_path.exists()
     # Check if the output directory contains the expected files
     results = os.listdir(output_path)
-    assert len(results) == 3
+    assert len([f for f in results if not f.endswith('report.json')]) == 3

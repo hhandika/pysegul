@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Emit unified Schema v2 `report.json` (`<prefix>_report.json`) across all alignment, genomic, and sequence tasks with reproducible relative input/output manifests, canonical parameters, lineage tracking, and optional SHA-256 checksums (`checksum='none' | 'outputs' | 'inputs' | 'all'` or `SEGUL_CHECKSUM`).
+- Expose `report_path` on all task classes, add `sort_sequence` to `AlignmentConcatenation`, and add `load_report()`, `verify_report()`, `run_report()`, `run_workflow()`, `export_workflow()`, and `export_methods()`.
 - Add `qc_profile` option (`'auto'`, `'short-wgs'`, `'amplicon'`, `'long-ont'`, `'long-hifi'`) to `ReadSummary` and `load_read_report()`.
 - Rename read summary `'default'` mode to `'basic'` (`'default'` remains accepted as an alias), and include paired-end (`pairs`) and cohort (`cohort`) summaries plus expanded read quality metrics in `load_read_report()`.
 - Add wheels for Windows ARM64.

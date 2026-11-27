@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use pyo3::{prelude::*, types::PyDict};
 use segul_core::{
@@ -8,10 +8,14 @@ use segul_core::{
         types::{PhredOffset, SeqReadFmt, SummaryMode},
     },
     plot::read::plot_read_summary,
+    report::ChecksumMode,
     stats::fastq::{DEFAULT_DUP_SKETCH_SIZE, qc::QcProfile},
 };
 
-use crate::common::{output_dict, parse, to_paths, to_py_err};
+use crate::common::{
+    append_plots_to_report, output_dict, parse, parse_checksum, path_str, report_context, to_paths,
+    to_py_err,
+};
 use crate::plot::{PlotOptions, write_plots};
 
 const INPUT_FMT_ERR: &str = "Invalid input format. Valid options: 'auto', 'fastq', 'gzip'";
@@ -39,6 +43,7 @@ const QC_PROFILE_ERR: &str =
 #[pyclass]
 pub(crate) struct ReadSummary {
     input_files: Vec<PathBuf>,
+    input_dir: Option<PathBuf>,
     input_fmt: SeqReadFmt,
     mode: SummaryMode,
     output_path: PathBuf,
@@ -47,6 +52,8 @@ pub(crate) struct ReadSummary {
     dup_sketch_size: usize,
     qc_profile: QcProfile,
     plot: Option<PlotOptions>,
+    checksum: ChecksumMode,
+    last_report: Option<PathBuf>,
 }
 
 #[pymethods]
@@ -60,7 +67,8 @@ impl ReadSummary {
         phred="auto",
         dup_sketch_size=DEFAULT_DUP_SKETCH_SIZE,
         plot=None,
-        qc_profile="auto"
+        qc_profile="auto",
+        checksum=None
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -72,9 +80,11 @@ impl ReadSummary {
         dup_sketch_size: usize,
         plot: Option<PlotOptions>,
         qc_profile: &str,
+        checksum: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_files: Vec::new(),
+            input_dir: None,
             input_fmt: parse(input_fmt, INPUT_FMT_ERR)?,
             mode: parse(mode, SUMMARY_MODE_ERR)?,
             output_path: PathBuf::from(output_path),
@@ -83,7 +93,15 @@ impl ReadSummary {
             dup_sketch_size,
             qc_profile: parse(qc_profile, QC_PROFILE_ERR)?,
             plot,
+            checksum: parse_checksum(checksum)?,
+            last_report: None,
         })
+    }
+
+    /// Path to the last written `report.json`, if run.
+    #[getter]
+    fn report_path(&self) -> Option<String> {
+        self.last_report.as_deref().map(path_str)
     }
 
     /// Summarize the given read files.
@@ -92,13 +110,16 @@ impl ReadSummary {
         py: Python<'py>,
         input_files: Vec<String>,
     ) -> PyResult<Bound<'py, PyDict>> {
+        self.input_dir = None;
         self.input_files = to_paths(input_files);
         self.summarize_reads(py)
     }
 
     /// Summarize the read files in a directory.
     fn from_dir<'py>(&mut self, py: Python<'py>, input_dir: &str) -> PyResult<Bound<'py, PyDict>> {
-        self.input_files = SeqReadFinder::new(Path::new(input_dir)).find(&self.input_fmt);
+        let dir = PathBuf::from(input_dir);
+        self.input_files = SeqReadFinder::new(&dir).find(&self.input_fmt);
+        self.input_dir = Some(dir);
         self.summarize_reads(py)
     }
 }
@@ -116,11 +137,16 @@ impl ReadSummary {
         .with_phred(self.phred)
         .with_dup_sketch_size(self.dup_sketch_size)
         .with_qc_profile(self.qc_profile)
+        .with_report_context(report_context(self.checksum, self.input_dir.as_deref()))
         .try_summarize()
         .map_err(to_py_err)?;
         let plots = write_plots(self.plot.as_ref(), &self.output_path, prefix, |writer| {
             plot_read_summary(&files, writer)
         })?;
+        if let Some(report) = files.report.as_deref() {
+            append_plots_to_report(report, &self.output_path, &plots)?;
+        }
+        self.last_report = files.report.clone();
         let outputs = output_dict(
             py,
             &[

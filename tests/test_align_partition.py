@@ -24,7 +24,8 @@ def test_partition_convert(tmp_path):
     convert.from_files(input_paths)
     assert tmp_path.joinpath("results").exists()
     results = listdir(output_dir)
-    assert len(results) == 2
+    assert "report.json" in results
+    assert len([f for f in results if not f.endswith("report.json")]) == 2
     assert "partition_codon_partition.nex" in results
     codon_out = tmp_path.joinpath("results", "partition_codon_partition.nex").read_text()
     assert "charset locus1_Subset1 = 1-5\\3;" in codon_out

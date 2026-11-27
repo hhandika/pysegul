@@ -1,6 +1,6 @@
 //! Compute pairwise genetic distances for many alignments at once.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use pyo3::{exceptions::PyValueError, prelude::*, types::PyDict};
 use segul_core::{
@@ -12,11 +12,13 @@ use segul_core::{
         types::{DataType, InputFmt},
     },
     plot::distance::plot_distance,
+    report::{ChecksumMode, spec::DistanceGroupingSpec},
     stats::distance::DistanceModel,
 };
 
 use crate::common::{
-    SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, output_dict, parse, to_paths, to_py_err,
+    SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, append_plots_to_report, output_dict, parse,
+    parse_checksum, path_str, report_context, to_paths, to_py_err,
 };
 use crate::plot::{PlotOptions, write_plots};
 
@@ -53,6 +55,7 @@ enum Grouping {
 #[pyclass]
 pub(crate) struct AlignmentDistance {
     input_files: Vec<PathBuf>,
+    input_dir: Option<PathBuf>,
     input_fmt: InputFmt,
     datatype: DataType,
     output_path: PathBuf,
@@ -62,7 +65,11 @@ pub(crate) struct AlignmentDistance {
     long_format: bool,
     output_prefix: Option<String>,
     grouping: Grouping,
+    grouping_spec: Option<DistanceGroupingSpec>,
+    group_map_path: Option<PathBuf>,
     plot: Option<PlotOptions>,
+    checksum: ChecksumMode,
+    last_report: Option<PathBuf>,
 }
 
 #[pymethods]
@@ -77,7 +84,8 @@ impl AlignmentDistance {
         diagonal=None,
         long_format=false,
         output_prefix=None,
-        plot=None
+        plot=None,
+        checksum=None
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -90,6 +98,7 @@ impl AlignmentDistance {
         long_format: bool,
         output_prefix: Option<String>,
         plot: Option<PlotOptions>,
+        checksum: Option<&str>,
     ) -> PyResult<Self> {
         let datatype: DataType = parse(datatype, SEQ_DATA_TYPE_ERR)?;
         let model: DistanceModel = parse(model, MODEL_ERR)?;
@@ -102,6 +111,7 @@ impl AlignmentDistance {
         }
         Ok(Self {
             input_files: Vec::new(),
+            input_dir: None,
             input_fmt: parse(input_fmt, SEQ_INPUT_FMT_ERR)?,
             datatype,
             output_path: PathBuf::from(output_path),
@@ -111,14 +121,29 @@ impl AlignmentDistance {
             long_format,
             output_prefix,
             grouping: Grouping::None,
+            grouping_spec: None,
+            group_map_path: None,
             plot,
+            checksum: parse_checksum(checksum)?,
+            last_report: None,
         })
+    }
+
+    /// Path to the last written `report.json`, if run.
+    #[getter]
+    fn report_path(&self) -> Option<String> {
+        self.last_report.as_deref().map(path_str)
     }
 
     /// Group samples by the first `fields` fields of their IDs split on `delimiter`.
     fn group_by_delimiter(&mut self, delimiter: char, fields: usize) -> PyResult<()> {
         let grouping = SampleGrouping::from_delimiter(delimiter, fields).map_err(to_py_err)?;
         self.grouping = Grouping::Ready(grouping);
+        self.grouping_spec = Some(DistanceGroupingSpec::Delimiter {
+            delimiter: delimiter.to_string(),
+            fields,
+        });
+        self.group_map_path = None;
         Ok(())
     }
 
@@ -127,20 +152,31 @@ impl AlignmentDistance {
     fn group_by_regex(&mut self, pattern: &str) -> PyResult<()> {
         let grouping = SampleGrouping::from_regex(pattern).map_err(to_py_err)?;
         self.grouping = Grouping::Ready(grouping);
+        self.grouping_spec = Some(DistanceGroupingSpec::Regex {
+            pattern: pattern.to_string(),
+        });
+        self.group_map_path = None;
         Ok(())
     }
 
     /// Group samples using a two-column CSV or TSV file (sample ID, group)
     /// with a header row.
     fn group_by_file(&mut self, path: &str) -> PyResult<()> {
-        let grouping = SampleGrouping::from_map_file(Path::new(path)).map_err(to_py_err)?;
+        let map_path = PathBuf::from(path);
+        let grouping = SampleGrouping::from_map_file(&map_path).map_err(to_py_err)?;
         self.grouping = Grouping::Ready(grouping);
+        self.grouping_spec = Some(DistanceGroupingSpec::MapFile {
+            path: path.to_string(),
+        });
+        self.group_map_path = Some(map_path);
         Ok(())
     }
 
     /// Detect groups from the sample IDs when computing.
     fn group_auto(&mut self) {
         self.grouping = Grouping::Auto;
+        self.grouping_spec = Some(DistanceGroupingSpec::Auto);
+        self.group_map_path = None;
     }
 
     /// Compute distances for the given alignment files.
@@ -149,13 +185,16 @@ impl AlignmentDistance {
         py: Python<'py>,
         input_files: Vec<String>,
     ) -> PyResult<Bound<'py, PyDict>> {
+        self.input_dir = None;
         self.input_files = to_paths(input_files);
         self.compute(py)
     }
 
     /// Compute distances for the alignment files in a directory.
     fn from_dir<'py>(&mut self, py: Python<'py>, input_dir: &str) -> PyResult<Bound<'py, PyDict>> {
-        self.input_files = SeqFileFinder::new(Path::new(input_dir)).find(&self.input_fmt);
+        let dir = PathBuf::from(input_dir);
+        self.input_files = SeqFileFinder::new(&dir).find(&self.input_fmt);
+        self.input_dir = Some(dir);
         self.compute(py)
     }
 }
@@ -169,9 +208,14 @@ impl AlignmentDistance {
                 Call a group_by method or group_auto first.",
             ));
         }
-        if let Grouping::Auto = self.grouping {
-            self.grouping = Grouping::Ready(self.detect_grouping()?);
-        }
+        let requested_spec = self.grouping_spec.clone();
+        let resolved_spec = if let Grouping::Auto = self.grouping {
+            let (grouping, spec) = self.detect_grouping()?;
+            self.grouping = Grouping::Ready(grouping);
+            Some(spec)
+        } else {
+            self.grouping_spec.clone()
+        };
         let mut handle = Distance::new(
             &self.input_fmt,
             &self.datatype,
@@ -179,7 +223,12 @@ impl AlignmentDistance {
             &self.output_path,
         )
         .with_triangle(self.triangle)
-        .with_long_format(self.long_format);
+        .with_long_format(self.long_format)
+        .with_report_context(report_context(self.checksum, self.input_dir.as_deref()))
+        .with_grouping_specs(requested_spec, resolved_spec);
+        if let Some(map_path) = &self.group_map_path {
+            handle = handle.with_group_map_path(map_path.clone());
+        }
         if let Some(diagonal) = self.diagonal {
             handle = handle.with_diagonal(diagonal);
         }
@@ -191,6 +240,8 @@ impl AlignmentDistance {
         let plots = write_plots(self.plot.as_ref(), &self.output_path, prefix, |writer| {
             plot_distance(&files, writer)
         })?;
+        append_plots_to_report(&files.report, &self.output_path, &plots)?;
+        self.last_report = Some(files.report.clone());
         let outputs = output_dict(
             py,
             &[
@@ -205,13 +256,19 @@ impl AlignmentDistance {
         Ok(outputs)
     }
 
-    fn detect_grouping(&self) -> PyResult<SampleGrouping> {
+    fn detect_grouping(&self) -> PyResult<(SampleGrouping, DistanceGroupingSpec)> {
         let ids: Vec<String> = IDs::new(&self.input_files, &self.input_fmt, &self.datatype)
             .id_unique()
             .into_iter()
             .collect();
         SampleGrouping::detect(&ids)
-            .map(|suggestion| suggestion.to_grouping())
+            .map(|suggestion| {
+                let spec = DistanceGroupingSpec::Delimiter {
+                    delimiter: suggestion.delimiter.to_string(),
+                    fields: suggestion.fields,
+                };
+                (suggestion.to_grouping(), spec)
+            })
             .ok_or_else(|| {
                 PyValueError::new_err(
                     "Could not detect groups from sample IDs. \

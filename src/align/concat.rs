@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use pyo3::prelude::*;
 
@@ -8,9 +8,13 @@ use segul_core::{
         finder::SeqFileFinder,
         types::{DataType, InputFmt, OutputFmt, PartitionFmt},
     },
+    report::{ChecksumMode, report_path},
 };
 
-use crate::common::{SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse, to_paths};
+use crate::common::{
+    SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse, parse_checksum, path_str,
+    report_context, to_paths, to_py_err,
+};
 
 use super::PARTITION_FMT_ERR;
 
@@ -27,18 +31,32 @@ use super::PARTITION_FMT_ERR;
 #[pyclass]
 pub(crate) struct AlignmentConcatenation {
     input_files: Vec<PathBuf>,
+    input_dir: Option<PathBuf>,
     input_fmt: InputFmt,
     datatype: DataType,
     output_dir: PathBuf,
     output_fmt: OutputFmt,
     partition_fmt: PartitionFmt,
     output_prefix: Option<String>,
+    sort_sequence: bool,
+    checksum: ChecksumMode,
+    last_report: Option<PathBuf>,
 }
 
 #[pymethods]
 impl AlignmentConcatenation {
     #[new]
-    #[pyo3(signature = (input_fmt, datatype, output_dir, output_fmt, partition_fmt, output_prefix=None))]
+    #[pyo3(signature = (
+        input_fmt,
+        datatype,
+        output_dir,
+        output_fmt,
+        partition_fmt,
+        output_prefix=None,
+        sort_sequence=false,
+        checksum=None
+    ))]
+    #[allow(clippy::too_many_arguments)]
     fn new(
         input_fmt: &str,
         datatype: &str,
@@ -46,33 +64,48 @@ impl AlignmentConcatenation {
         output_fmt: &str,
         partition_fmt: &str,
         output_prefix: Option<String>,
+        sort_sequence: bool,
+        checksum: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_files: Vec::new(),
+            input_dir: None,
             input_fmt: parse(input_fmt, SEQ_INPUT_FMT_ERR)?,
             datatype: parse(datatype, SEQ_DATA_TYPE_ERR)?,
             output_dir: PathBuf::from(output_dir),
             output_fmt: parse(output_fmt, SEQ_OUTPUT_FMT_ERR)?,
             partition_fmt: parse(partition_fmt, PARTITION_FMT_ERR)?,
             output_prefix,
+            sort_sequence,
+            checksum: parse_checksum(checksum)?,
+            last_report: None,
         })
     }
 
+    /// Path to the last written `report.json`, if run.
+    #[getter]
+    fn report_path(&self) -> Option<String> {
+        self.last_report.as_deref().map(path_str)
+    }
+
     /// Concatenate the given alignment files.
-    fn from_files(&mut self, input_files: Vec<String>) {
+    fn from_files(&mut self, input_files: Vec<String>) -> PyResult<()> {
+        self.input_dir = None;
         self.input_files = to_paths(input_files);
-        self.concat_alignments();
+        self.concat_alignments()
     }
 
     /// Concatenate the alignment files in a directory.
-    fn from_dir(&mut self, input_dir: &str) {
-        self.input_files = SeqFileFinder::new(Path::new(input_dir)).find(&self.input_fmt);
-        self.concat_alignments();
+    fn from_dir(&mut self, input_dir: &str) -> PyResult<()> {
+        let dir = PathBuf::from(input_dir);
+        self.input_files = SeqFileFinder::new(&dir).find(&self.input_fmt);
+        self.input_dir = Some(dir);
+        self.concat_alignments()
     }
 }
 
 impl AlignmentConcatenation {
-    fn concat_alignments(&mut self) {
+    fn concat_alignments(&mut self) -> PyResult<()> {
         let prefix = match &self.output_prefix {
             Some(prefix) => PathBuf::from(prefix),
             None => self.output_dir.clone(),
@@ -83,7 +116,17 @@ impl AlignmentConcatenation {
             &self.output_fmt,
             &self.partition_fmt,
             &prefix,
-        );
-        handle.concat(&mut self.input_files, &self.datatype);
+        )
+        .with_sort(self.sort_sequence)
+        .with_report_context(report_context(self.checksum, self.input_dir.as_deref()));
+        handle
+            .concat_with_report(
+                &mut self.input_files,
+                &self.datatype,
+                self.output_prefix.as_deref(),
+            )
+            .map_err(to_py_err)?;
+        self.last_report = Some(report_path(&self.output_dir, self.output_prefix.as_deref()));
+        Ok(())
     }
 }

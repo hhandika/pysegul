@@ -11,9 +11,13 @@ use segul_core::{
     },
     helper::{finder::MafFileFinder, types::OutputFmt},
     plot::maf::plot_maf_summary,
+    report::{ChecksumMode, report_path},
 };
 
-use crate::common::{SEQ_OUTPUT_FMT_ERR, output_dict, parse, to_paths, to_py_err};
+use crate::common::{
+    SEQ_OUTPUT_FMT_ERR, append_plots_to_report, output_dict, parse, parse_checksum, path_str,
+    report_context, to_paths, to_py_err,
+};
 use crate::plot::{PlotOptions, write_plots};
 
 const GROUP_BY_ERR: &str = "Invalid grouping. Valid options: 'block', 'chrom'";
@@ -52,6 +56,7 @@ fn find_maf_files(input_dir: &str) -> Vec<PathBuf> {
 #[pyclass]
 pub(crate) struct MafConversion {
     input_files: Vec<PathBuf>,
+    input_dir: Option<PathBuf>,
     output_path: PathBuf,
     output_fmt: OutputFmt,
     group_by: MafGrouping,
@@ -63,6 +68,8 @@ pub(crate) struct MafConversion {
     filter: BlockFilter,
     write_unmatched: bool,
     output_prefix: Option<String>,
+    checksum: ChecksumMode,
+    last_report: Option<PathBuf>,
 }
 
 #[pymethods]
@@ -82,7 +89,8 @@ impl MafConversion {
         min_species=None,
         min_score=None,
         write_unmatched=false,
-        output_prefix=None
+        output_prefix=None,
+        checksum=None
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -100,9 +108,11 @@ impl MafConversion {
         min_score: Option<f64>,
         write_unmatched: bool,
         output_prefix: Option<String>,
+        checksum: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_files: Vec::new(),
+            input_dir: None,
             output_path: PathBuf::from(output_path),
             output_fmt: parse(output_fmt, SEQ_OUTPUT_FMT_ERR)?,
             group_by: parse(group_by, GROUP_BY_ERR)?,
@@ -119,7 +129,15 @@ impl MafConversion {
             },
             write_unmatched,
             output_prefix,
+            checksum: parse_checksum(checksum)?,
+            last_report: None,
         })
+    }
+
+    /// Path to the last written `report.json`, if run.
+    #[getter]
+    fn report_path(&self) -> Option<String> {
+        self.last_report.as_deref().map(path_str)
     }
 
     /// Convert the given MAF files.
@@ -128,19 +146,21 @@ impl MafConversion {
         py: Python<'py>,
         input_files: Vec<String>,
     ) -> PyResult<Bound<'py, PyDict>> {
+        self.input_dir = None;
         self.input_files = to_paths(input_files);
         self.convert(py)
     }
 
     /// Convert the MAF files in a directory.
     fn from_dir<'py>(&mut self, py: Python<'py>, input_dir: &str) -> PyResult<Bound<'py, PyDict>> {
+        self.input_dir = Some(PathBuf::from(input_dir));
         self.input_files = find_maf_files(input_dir);
         self.convert(py)
     }
 }
 
 impl MafConversion {
-    fn convert<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+    fn convert<'py>(&mut self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
         let mut converter =
             MafConverter::new(&self.input_files, &self.output_path, &self.output_fmt)
                 .with_grouping(self.group_by)
@@ -150,21 +170,34 @@ impl MafConversion {
                 .with_ref_species(self.ref_species.clone())
                 .with_filter(self.filter.clone())
                 .with_unmatched(self.write_unmatched)
-                .with_prefix(self.output_prefix.clone());
+                .with_prefix(self.output_prefix.clone())
+                .with_report_context(report_context(self.checksum, self.input_dir.as_deref()));
+        let mut auxiliary = Vec::new();
         if let Some(bed) = &self.bed {
             converter = converter.with_bed(bed);
+            auxiliary.push((String::from("bed"), bed.clone()));
         }
-        let report = converter.convert().map_err(to_py_err)?;
+        let run_report = converter
+            .convert_with_report(&auxiliary)
+            .map_err(to_py_err)?;
+        self.last_report = Some(report_path(
+            &self.output_path,
+            self.output_prefix.as_deref(),
+        ));
+        let stats = run_report
+            .statistics
+            .ok_or_else(|| pyo3::exceptions::PyValueError::new_err("Missing MAF report stats"))?;
+        let get_count = |key: &str| stats[key].as_u64().unwrap_or(0) as usize;
         let counts = PyDict::new(py);
-        counts.set_item("files", report.files)?;
-        counts.set_item("blocks_read", report.blocks_read)?;
-        counts.set_item("blocks_no_ref", report.blocks_no_ref)?;
-        counts.set_item("blocks_filtered", report.blocks_filtered)?;
-        counts.set_item("blocks_unmatched", report.blocks_unmatched)?;
-        counts.set_item("duplicate_rows", report.duplicate_rows)?;
-        counts.set_item("overlapping_pieces", report.overlapping_pieces)?;
-        counts.set_item("loci_written", report.loci_written)?;
-        counts.set_item("loci_empty", report.loci_empty)?;
+        counts.set_item("files", get_count("files"))?;
+        counts.set_item("blocks_read", get_count("blocks_read"))?;
+        counts.set_item("blocks_no_ref", get_count("blocks_no_ref"))?;
+        counts.set_item("blocks_filtered", get_count("blocks_filtered"))?;
+        counts.set_item("blocks_unmatched", get_count("blocks_unmatched"))?;
+        counts.set_item("duplicate_rows", get_count("duplicate_rows"))?;
+        counts.set_item("overlapping_pieces", get_count("overlapping_pieces"))?;
+        counts.set_item("loci_written", get_count("loci_written"))?;
+        counts.set_item("loci_empty", get_count("loci_empty"))?;
         Ok(counts)
     }
 }
@@ -179,16 +212,19 @@ impl MafConversion {
 /// plot: Chart options. Writes charts when set.
 ///
 /// The run methods return a dict of output paths: 'per_file',
-/// 'per_species', and 'plots' (a list).
+/// 'per_species', 'report', and 'plots' (a list).
 #[pyclass]
 pub(crate) struct MafSummary {
     input_files: Vec<PathBuf>,
+    input_dir: Option<PathBuf>,
     output_path: PathBuf,
     output_prefix: Option<String>,
     naming: SampleNaming,
     ref_species: Option<String>,
     species: Option<Vec<String>>,
     plot: Option<PlotOptions>,
+    checksum: ChecksumMode,
+    last_report: Option<PathBuf>,
 }
 
 #[pymethods]
@@ -200,8 +236,10 @@ impl MafSummary {
         full_source_name=false,
         ref_species=None,
         species=None,
-        plot=None
+        plot=None,
+        checksum=None
     ))]
+    #[allow(clippy::too_many_arguments)]
     fn new(
         output_path: &str,
         output_prefix: Option<String>,
@@ -209,16 +247,26 @@ impl MafSummary {
         ref_species: Option<String>,
         species: Option<Vec<String>>,
         plot: Option<PlotOptions>,
-    ) -> Self {
-        Self {
+        checksum: Option<&str>,
+    ) -> PyResult<Self> {
+        Ok(Self {
             input_files: Vec::new(),
+            input_dir: None,
             output_path: PathBuf::from(output_path),
             output_prefix,
             naming: parse_naming(full_source_name),
             ref_species,
             species,
             plot,
-        }
+            checksum: parse_checksum(checksum)?,
+            last_report: None,
+        })
+    }
+
+    /// Path to the last written `report.json`, if run.
+    #[getter]
+    fn report_path(&self) -> Option<String> {
+        self.last_report.as_deref().map(path_str)
     }
 
     /// Summarize the given MAF files.
@@ -227,34 +275,40 @@ impl MafSummary {
         py: Python<'py>,
         input_files: Vec<String>,
     ) -> PyResult<Bound<'py, PyDict>> {
+        self.input_dir = None;
         self.input_files = to_paths(input_files);
         self.summarize(py)
     }
 
     /// Summarize the MAF files in a directory.
     fn from_dir<'py>(&mut self, py: Python<'py>, input_dir: &str) -> PyResult<Bound<'py, PyDict>> {
+        self.input_dir = Some(PathBuf::from(input_dir));
         self.input_files = find_maf_files(input_dir);
         self.summarize(py)
     }
 }
 
 impl MafSummary {
-    fn summarize<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+    fn summarize<'py>(&mut self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
         let prefix = self.output_prefix.as_deref();
-        let (per_file, per_species) = Summary::new(&self.input_files, &self.output_path, prefix)
+        let files = Summary::new(&self.input_files, &self.output_path, prefix)
             .with_naming(self.naming)
             .with_ref_species(self.ref_species.clone())
             .with_species(self.species.clone())
-            .summarize()
+            .with_report_context(report_context(self.checksum, self.input_dir.as_deref()))
+            .try_summarize_with_report()
             .map_err(to_py_err)?;
         let plots = write_plots(self.plot.as_ref(), &self.output_path, prefix, |writer| {
-            plot_maf_summary(&per_file, &per_species, writer)
+            plot_maf_summary(&files.per_file, &files.per_species, writer)
         })?;
+        append_plots_to_report(&files.report, &self.output_path, &plots)?;
+        self.last_report = Some(files.report.clone());
         let outputs = output_dict(
             py,
             &[
-                ("per_file", Some(&per_file)),
-                ("per_species", Some(&per_species)),
+                ("per_file", Some(&files.per_file)),
+                ("per_species", Some(&files.per_species)),
+                ("report", Some(&files.report)),
             ],
         )?;
         outputs.set_item("plots", plots)?;

@@ -4,9 +4,13 @@ use pyo3::prelude::*;
 use segul_core::{
     core::align::split,
     helper::types::{DataType, InputFmt, OutputFmt, PartitionFmt},
+    report::{ChecksumMode, report_path},
 };
 
-use crate::common::{SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse};
+use crate::common::{
+    SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse, parse_checksum, path_str,
+    report_context, to_py_err,
+};
 
 use super::PARTITION_FMT_ERR;
 
@@ -32,6 +36,8 @@ pub(crate) struct AlignmentSplitting {
     check_partition: bool,
     output_prefix: Option<String>,
     input_partition: Option<PathBuf>,
+    checksum: ChecksumMode,
+    last_report: Option<PathBuf>,
 }
 
 #[pymethods]
@@ -46,7 +52,8 @@ impl AlignmentSplitting {
         partition_fmt,
         check_partition=true,
         input_partition=None,
-        output_prefix=None
+        output_prefix=None,
+        checksum=None
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -59,6 +66,7 @@ impl AlignmentSplitting {
         check_partition: bool,
         input_partition: Option<String>,
         output_prefix: Option<String>,
+        checksum: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_path: PathBuf::from(input_path),
@@ -70,11 +78,19 @@ impl AlignmentSplitting {
             check_partition,
             output_prefix,
             input_partition: input_partition.map(PathBuf::from),
+            checksum: parse_checksum(checksum)?,
+            last_report: None,
         })
     }
 
+    /// Path to the last written `report.json`, if run.
+    #[getter]
+    fn report_path(&self) -> Option<String> {
+        self.last_report.as_deref().map(path_str)
+    }
+
     /// Split the alignment.
-    fn split(&self) -> PyResult<()> {
+    fn split(&mut self) -> PyResult<()> {
         // Without a partition file, read the charset block of the alignment.
         let input_partition = match &self.input_partition {
             Some(partition) => partition,
@@ -86,14 +102,17 @@ impl AlignmentSplitting {
             &self.input_fmt,
             &self.output_dir,
             &self.output_fmt,
-        );
+        )
+        .with_report_context(report_context(self.checksum, None));
         handle
-            .try_split(
+            .try_split_with_report(
                 input_partition,
                 &self.partition_fmt,
                 &self.output_prefix,
                 !self.check_partition,
             )
-            .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))
+            .map_err(to_py_err)?;
+        self.last_report = Some(report_path(&self.output_dir, self.output_prefix.as_deref()));
+        Ok(())
     }
 }

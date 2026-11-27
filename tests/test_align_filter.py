@@ -22,7 +22,8 @@ def test_align_filter(tmp_path):
     assert output_path.exists()
     # Check if the output directory contains the expected files
     results = listdir(output_path)
-    assert len(results) == 1
+    assert 'report.json' in results
+    assert len([f for f in results if not f.endswith('report.json')]) == 1
 
 
 def test_align_filter_max_length(tmp_path):
@@ -30,7 +31,7 @@ def test_align_filter_max_length(tmp_path):
     filter = pysegul.AlignmentFiltering('nexus', 'dna', str(output_path), 'nexus', False)
     filter.input_dir = 'tests/align-data'
     filter.maximal_length(6)
-    assert len(listdir(output_path)) == 3
+    assert len([f for f in listdir(output_path) if not f.endswith('report.json')]) == 3
 
 
 def test_align_filter_min_taxa_count(tmp_path):
@@ -38,4 +39,4 @@ def test_align_filter_min_taxa_count(tmp_path):
     filter = pysegul.AlignmentFiltering('nexus', 'dna', str(output_path), 'nexus', False)
     filter.input_dir = 'tests/align-data'
     filter.minimal_taxa_count(2)
-    assert len(listdir(output_path)) == 3
+    assert len([f for f in listdir(output_path) if not f.endswith('report.json')]) == 3

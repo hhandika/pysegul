@@ -26,7 +26,8 @@ def test_align_split(tmp_path):
     split.split()
     assert tmp_path.joinpath("results").exists()
     results = listdir(output_dir)
-    assert len(results) == 4
+    assert "report.json" in results
+    assert len([f for f in results if not f.endswith("report.json")]) == 4
 
 
 def test_align_split_merged_and_strided(tmp_path):

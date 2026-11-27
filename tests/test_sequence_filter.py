@@ -11,4 +11,5 @@ def test_sequence_filter(tmp_path):
     filter.minimal_length(7)
     assert output_path.exists()
     results = listdir(output_path)
-    assert len(results) == 1
+    assert 'report.json' in results
+    assert len([f for f in results if not f.endswith('report.json')]) == 1

@@ -9,7 +9,8 @@ def test_maf_convert(tmp_path):
     convert.from_dir('tests/maf-data')
     assert output_path.exists()
     results = listdir(output_path)
-    assert len(results) == 3
+    assert 'report.json' in results
+    assert len([f for f in results if not f.endswith('report.json')]) == 3
 
 
 def test_maf_convert_bed(tmp_path):

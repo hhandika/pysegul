@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use pyo3::{exceptions::PyValueError, prelude::*, types::PyDict};
 use segul_core::{
@@ -8,9 +8,13 @@ use segul_core::{
         types::{DataType, InputFmt},
     },
     plot::align::plot_alignment_summary,
+    report::{ChecksumMode, report_path},
 };
 
-use crate::common::{SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, output_dict, parse, to_paths};
+use crate::common::{
+    SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, append_plots_to_report, output_dict, parse,
+    parse_checksum, path_str, report_context, to_paths, to_py_err,
+};
 use crate::plot::{PlotOptions, write_plots};
 
 const INTERVAL_ERR: &str = "Invalid summary interval. Valid options: 1, 2, 5, 10";
@@ -31,6 +35,7 @@ const INTERVAL_ERR: &str = "Invalid summary interval. Valid options: 1, 2, 5, 10
 #[pyclass]
 pub(crate) struct AlignmentSummary {
     input_files: Vec<PathBuf>,
+    input_dir: Option<PathBuf>,
     input_fmt: InputFmt,
     datatype: DataType,
     output_path: PathBuf,
@@ -38,12 +43,24 @@ pub(crate) struct AlignmentSummary {
     output_prefix: Option<String>,
     per_locus: bool,
     plot: Option<PlotOptions>,
+    checksum: ChecksumMode,
+    last_report: Option<PathBuf>,
 }
 
 #[pymethods]
 impl AlignmentSummary {
     #[new]
-    #[pyo3(signature = (input_fmt, datatype, output_path, summary_interval=5, output_prefix=None, per_locus=false, plot=None))]
+    #[pyo3(signature = (
+        input_fmt,
+        datatype,
+        output_path,
+        summary_interval=5,
+        output_prefix=None,
+        per_locus=false,
+        plot=None,
+        checksum=None
+    ))]
+    #[allow(clippy::too_many_arguments)]
     fn new(
         input_fmt: &str,
         datatype: &str,
@@ -52,6 +69,7 @@ impl AlignmentSummary {
         output_prefix: Option<String>,
         per_locus: bool,
         plot: Option<PlotOptions>,
+        checksum: Option<&str>,
     ) -> PyResult<Self> {
         if ![1, 2, 5, 10].contains(&summary_interval) {
             return Err(PyValueError::new_err(format!(
@@ -66,6 +84,7 @@ impl AlignmentSummary {
         }
         Ok(Self {
             input_files: Vec::new(),
+            input_dir: None,
             input_fmt: parse(input_fmt, SEQ_INPUT_FMT_ERR)?,
             datatype: parse(datatype, SEQ_DATA_TYPE_ERR)?,
             output_path: PathBuf::from(output_path),
@@ -73,7 +92,15 @@ impl AlignmentSummary {
             output_prefix,
             per_locus,
             plot,
+            checksum: parse_checksum(checksum)?,
+            last_report: None,
         })
+    }
+
+    /// Path to the last written `report.json`, if run.
+    #[getter]
+    fn report_path(&self) -> Option<String> {
+        self.last_report.as_deref().map(path_str)
     }
 
     /// Summarize the given alignment files.
@@ -82,13 +109,16 @@ impl AlignmentSummary {
         py: Python<'py>,
         input_files: Vec<String>,
     ) -> PyResult<Bound<'py, PyDict>> {
+        self.input_dir = None;
         self.input_files = to_paths(input_files);
         self.summarize_alignments(py)
     }
 
     /// Summarize the alignment files in a directory.
     fn from_dir<'py>(&mut self, py: Python<'py>, input_dir: &str) -> PyResult<Bound<'py, PyDict>> {
-        self.input_files = SeqFileFinder::new(Path::new(input_dir)).find(&self.input_fmt);
+        let dir = PathBuf::from(input_dir);
+        self.input_files = SeqFileFinder::new(&dir).find(&self.input_fmt);
+        self.input_dir = Some(dir);
         self.summarize_alignments(py)
     }
 }
@@ -100,16 +130,22 @@ impl AlignmentSummary {
             &self.output_path,
             self.summary_interval,
             &self.datatype,
-        );
+        )
+        .with_report_context(report_context(self.checksum, self.input_dir.as_deref()));
         let prefix = self.output_prefix.as_deref();
         if self.per_locus {
-            handle.summarize_locus(&self.input_files, prefix);
+            handle
+                .summarize_locus_with_report(&self.input_files, prefix)
+                .map_err(to_py_err)?;
+            self.last_report = Some(report_path(&self.output_path, prefix));
             return Ok(PyDict::new(py));
         }
         let files = handle.summarize_all(&self.input_files, prefix);
         let plots = write_plots(self.plot.as_ref(), &self.output_path, prefix, |writer| {
             plot_alignment_summary(&files, writer)
         })?;
+        append_plots_to_report(&files.report, &self.output_path, &plots)?;
+        self.last_report = Some(files.report.clone());
         let outputs = output_dict(
             py,
             &[

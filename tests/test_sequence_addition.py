@@ -11,7 +11,8 @@ def test_sequence_addition(tmp_path):
     add.add_to_dir(input_dir, 'nexus')
     assert output_path.exists()
     results = listdir(output_path)
-    assert len(results) == 4
+    assert 'report.json' in results
+    assert len([f for f in results if not f.endswith('report.json')]) == 4
 
 
 def test_sequence_addition_single_file(tmp_path):
