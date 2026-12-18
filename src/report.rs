@@ -6,7 +6,7 @@ use pyo3::{exceptions::PyValueError, prelude::*, types::PyModule};
 use segul_core::report::{
     FrontendInfo, RunReport,
     methods::{MethodsFormat, render_methods_from_path},
-    replay::{ReplayOptions, replay_report, replay_workflow},
+    rerun::{RerunOptions, rerun_report, rerun_workflow},
     verify::{VerifyScope, verify_report as core_verify_report},
     workflow::WorkflowRecipe,
 };
@@ -149,14 +149,15 @@ fn run_report(
     verify_inputs: bool,
 ) -> PyResult<Py<PyAny>> {
     let checksum_mode = checksum.map(|c| parse_checksum(Some(c))).transpose()?;
-    let opts = ReplayOptions {
+    let opts = RerunOptions {
         input_base: input_dir.map(|p| Path::new(p).to_path_buf()),
         output_dir: Some(Path::new(output_dir).to_path_buf()),
         verify_inputs,
         checksum_mode,
         frontend: FrontendInfo::python(env!("CARGO_PKG_VERSION")),
+        ..Default::default()
     };
-    let report = replay_report(Path::new(path), &opts).map_err(to_py_err)?;
+    let report = rerun_report(Path::new(path), &opts).map_err(to_py_err)?;
     to_py(py, &report)
 }
 
@@ -172,14 +173,15 @@ fn run_workflow(
     verify_inputs: bool,
 ) -> PyResult<Py<PyAny>> {
     let checksum_mode = checksum.map(|c| parse_checksum(Some(c))).transpose()?;
-    let opts = ReplayOptions {
+    let opts = RerunOptions {
         input_base: input_dir.map(|p| Path::new(p).to_path_buf()),
         output_dir: Some(Path::new(output_dir).to_path_buf()),
         verify_inputs,
         checksum_mode,
         frontend: FrontendInfo::python(env!("CARGO_PKG_VERSION")),
+        ..Default::default()
     };
-    let reports = replay_workflow(Path::new(path), &opts).map_err(to_py_err)?;
+    let reports = rerun_workflow(Path::new(path), &opts).map_err(to_py_err)?;
     to_py(py, &reports)
 }
 

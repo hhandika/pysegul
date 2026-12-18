@@ -11,7 +11,7 @@ use segul_core::{
     },
     helper::{finder::MafFileFinder, types::OutputFmt},
     plot::maf::plot_maf_summary,
-    report::{ChecksumMode, report_path},
+    report::ChecksumMode,
 };
 
 use crate::common::{
@@ -177,14 +177,12 @@ impl MafConversion {
             converter = converter.with_bed(bed);
             auxiliary.push((String::from("bed"), bed.clone()));
         }
-        let run_report = converter
+        let written = converter
             .convert_with_report(&auxiliary)
             .map_err(to_py_err)?;
-        self.last_report = Some(report_path(
-            &self.output_path,
-            self.output_prefix.as_deref(),
-        ));
-        let stats = run_report
+        self.last_report = Some(written.path);
+        let stats = written
+            .report
             .statistics
             .ok_or_else(|| pyo3::exceptions::PyValueError::new_err("Missing MAF report stats"))?;
         let get_count = |key: &str| stats[key].as_u64().unwrap_or(0) as usize;
