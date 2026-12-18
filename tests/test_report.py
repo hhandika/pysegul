@@ -11,7 +11,7 @@ def test_align_report(tmp_path):
     assert 'summary' in report
 
     envelope = pysegul.load_report(outputs['report'])
-    assert envelope['schema_version'] == 2
+    assert envelope['schema_version'] == 3
     assert envelope['kind'] == 'align.summary'
     assert envelope['run']['frontend']['name'] == 'pysegul'
     assert envelope['run']['checksum_mode'] == 'all'

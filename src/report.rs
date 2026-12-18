@@ -95,14 +95,14 @@ fn load_read_report(py: Python<'_>, path: &str, qc_profile: Option<&str>) -> PyR
     to_py(py, &value)
 }
 
-/// Load a unified Schema v2 `report.json` file as a dict.
+/// Load a unified `report.json` file as a dict.
 #[pyfunction]
 fn load_report(py: Python<'_>, path: &str) -> PyResult<Py<PyAny>> {
     let report = RunReport::from_path(Path::new(path)).map_err(to_py_err)?;
     to_py(py, &report)
 }
 
-/// Verify SHA-256 checksums and file sizes recorded in a v2 `report.json`.
+/// Verify SHA-256 checksums and file sizes recorded in a `report.json`.
 ///
 /// scope: 'all', 'inputs', or 'outputs'.
 /// input_dir: Override base directory for input files when the report moved.
@@ -137,7 +137,7 @@ fn verify_report(
     to_py(py, &result)
 }
 
-/// Replay a v2 `report.json` task into `output_dir`, returning the new report dict.
+/// Replay a `report.json` task into `output_dir`, returning the new report dict.
 #[pyfunction]
 #[pyo3(signature = (path, output_dir, input_dir=None, checksum=None, verify_inputs=true))]
 fn run_report(
