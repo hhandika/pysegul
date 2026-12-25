@@ -8,7 +8,7 @@ use segul_core::{
         types::{DataType, InputFmt},
     },
     plot::align::plot_alignment_summary,
-    report::{ChecksumMode, report_path},
+    report::ChecksumMode,
 };
 
 use crate::common::{
@@ -26,12 +26,12 @@ const INTERVAL_ERR: &str = "Invalid summary interval. Valid options: 1, 2, 5, 10
 /// output_path: Output directory.
 /// summary_interval: Step of the missing data summary, in percent. 1, 2, 5, or 10.
 /// output_prefix: Name of the output files.
-/// per_locus: Write a summary for each alignment
-///     instead of a summary across all alignments.
-/// plot: Chart options. Writes charts when set. Not available per locus.
+/// per_locus: Also write one taxon table per locus in the per_locus directory.
+/// plot: Write charts of the combined summary.
+/// checksum: Record file checksums for 'inputs', 'outputs', 'all', or 'none'.
 ///
-/// The run methods return a dict of output paths: 'locus', 'taxon',
-/// 'text', 'report', and 'plots' (a list). Per locus, the dict is empty.
+/// Both run methods return 'locus', 'taxon', 'text', and 'report' paths,
+/// 'per_locus_dir' (None unless requested), and a list of 'plots'.
 #[pyclass]
 pub(crate) struct AlignmentSummary {
     input_files: Vec<PathBuf>,
@@ -76,11 +76,6 @@ impl AlignmentSummary {
                 "{} Got '{}'.",
                 INTERVAL_ERR, summary_interval
             )));
-        }
-        if per_locus && plot.is_some() {
-            return Err(PyValueError::new_err(
-                "Charts are not available for per-locus summaries.",
-            ));
         }
         Ok(Self {
             input_files: Vec::new(),
@@ -133,14 +128,12 @@ impl AlignmentSummary {
         )
         .with_report_context(report_context(self.checksum, self.input_dir.as_deref()));
         let prefix = self.output_prefix.as_deref();
-        if self.per_locus {
-            handle
-                .summarize_locus_with_report(&self.input_files, prefix)
-                .map_err(to_py_err)?;
-            self.last_report = Some(report_path(&self.output_path, prefix));
-            return Ok(PyDict::new(py));
+        let files = if self.per_locus {
+            handle.summarize_per_locus(&self.input_files, prefix)
+        } else {
+            handle.try_summarize_all(&self.input_files, prefix)
         }
-        let files = handle.summarize_all(&self.input_files, prefix);
+        .map_err(to_py_err)?;
         let plots = write_plots(self.plot.as_ref(), &self.output_path, prefix, |writer| {
             plot_alignment_summary(&files, writer)
         })?;
@@ -153,6 +146,7 @@ impl AlignmentSummary {
                 ("taxon", Some(&files.taxon)),
                 ("text", Some(&files.text)),
                 ("report", Some(&files.report)),
+                ("per_locus_dir", files.per_locus_dir.as_deref()),
             ],
         )?;
         outputs.set_item("plots", plots)?;

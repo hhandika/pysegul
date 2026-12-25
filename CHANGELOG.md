@@ -4,6 +4,7 @@
 
 ### New Features
 
+- Write combined alignment summaries, per-locus taxon tables, and optional charts in one run.
 - Reproducible JSON reports across all tasks with optional file checksums, plus helpers to verify, rerun, and export workflows and Methods text.
 - Sequence sorting option for alignment concatenation.
 - Expanded read summary quality metrics, paired-end and cohort summaries, and technology-specific quality profiles.
@@ -11,6 +12,7 @@
 
 ### Breaking Changes
 
+- With `per_locus=True`, `AlignmentSummary` returns output paths instead of an empty dictionary. Individual tables move into `per_locus/`. The new `per_locus_dir` key is `None` when disabled.
 - Require Python 3.10 or later.
 - Rename the previous default read summary mode to basic (keeping `default` as an alias).
 

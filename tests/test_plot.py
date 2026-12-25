@@ -22,8 +22,14 @@ def test_align_summary_plot(tmp_path):
 
 
 def test_align_summary_per_locus_plot(tmp_path):
-    with pytest.raises(ValueError):
-        pysegul.AlignmentSummary('nexus', 'dna', str(tmp_path), per_locus=True, plot=SVG)
+    summary = pysegul.AlignmentSummary(
+        'nexus', 'dna', str(tmp_path), per_locus=True, plot=SVG
+    )
+    outputs = summary.from_dir('tests/align-data')
+    assert_plots(outputs)
+    assert (Path(outputs['per_locus_dir']) / 'gene_1.csv').exists()
+    report = pysegul.load_report(outputs['report'])
+    assert len(report['outputs']['files']) == 3 + 4 + len(outputs['plots'])
 
 
 def test_contig_summary_plot(tmp_path):

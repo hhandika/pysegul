@@ -1271,7 +1271,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 [[package]]
 name = "segul-core"
 version = "0.25.0"
-source = "git+https://github.com/hhandika/segul?branch=dev#e36d777164a1ea445d619b38550ea168f8db3fc9"
+source = "git+https://github.com/hhandika/segul?branch=dev#86710be70bea0a61de7f4fb71ffd1430d978f83b"
 dependencies = [
  "ahash",
  "alphanumeric-sort",
@@ -1309,7 +1309,7 @@ dependencies = [
 [[package]]
 name = "segul-plot"
 version = "0.25.0"
-source = "git+https://github.com/hhandika/segul?branch=dev#e36d777164a1ea445d619b38550ea168f8db3fc9"
+source = "git+https://github.com/hhandika/segul?branch=dev#86710be70bea0a61de7f4fb71ffd1430d978f83b"
 dependencies = [
  "anyhow",
  "colorous",

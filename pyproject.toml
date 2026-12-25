@@ -32,7 +32,7 @@ test = ["pytest >= 7", "pytest-cov"]
 
 [project.urls]
 homepage = "https://www.segul.app/"
-documentation = "https://www.segul.app/docs/api-usage/python-api"
+documentation = "https://www.segul.app/docs/api-usage/python/intro/"
 repository = "https://github.com/hhandika/pysegul"
 changelog = "https://github.com/hhandika/pysegul/blob/main/CHANGELOG.md"
 

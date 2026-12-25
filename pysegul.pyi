@@ -1,10 +1,18 @@
 """Type stubs for pysegul, Python bindings for SEGUL."""
 
-from typing import Any, Dict, List, Optional, Tuple, final
+from typing import Any, Dict, List, Optional, Tuple, TypedDict, final
 
 # Output paths returned by the summary classes. Missing outputs are None.
 # Summary classes also return 'plots', a list of chart paths.
 _OutputPaths = Dict[str, Any]
+
+class _AlignmentSummaryPaths(TypedDict):
+    locus: str
+    taxon: str
+    text: str
+    report: str
+    per_locus_dir: Optional[str]
+    plots: List[str]
 
 def alphabet() -> str: ...
 
@@ -181,8 +189,8 @@ class AlignmentSummary:
         plot: Optional[PlotOptions] = None,
         checksum: Optional[str] = None,
     ) -> "AlignmentSummary": ...
-    def from_files(self, input_files: List[str]) -> _OutputPaths: ...
-    def from_dir(self, input_dir: str) -> _OutputPaths: ...
+    def from_files(self, input_files: List[str]) -> _AlignmentSummaryPaths: ...
+    def from_dir(self, input_dir: str) -> _AlignmentSummaryPaths: ...
 
 @final
 class AlignmentTrimming:
