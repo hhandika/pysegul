@@ -12,7 +12,8 @@
 
 ### Breaking Changes
 
-- With `per_locus=True`, `AlignmentSummary` returns output paths instead of an empty dictionary. Individual tables move into `per_locus/`. The new `per_locus_dir` key is `None` when disabled.
+- With `per_locus=True`, `AlignmentSummary` returns output paths instead of an empty dictionary. 
+- Individual tables move into `per_locus/`. The new `per_locus_dir` key is `None` when disabled.
 - Require Python 3.10 or later.
 - Rename the previous default read summary mode to basic (keeping `default` as an alias).
 
