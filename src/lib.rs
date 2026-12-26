@@ -7,6 +7,7 @@ mod genomics;
 mod plot;
 mod report;
 mod sequence;
+mod tree;
 mod utils;
 
 use pyo3::prelude::*;
@@ -16,6 +17,7 @@ fn pysegul(m: &Bound<'_, PyModule>) -> PyResult<()> {
     align::register(m)?;
     genomics::register(m)?;
     sequence::register(m)?;
+    tree::register(m)?;
     plot::register(m)?;
     report::register(m)?;
     utils::register(m)?;

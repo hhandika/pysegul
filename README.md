@@ -73,4 +73,10 @@ Version 1.0.0 also adds run reports, verification, reruns, workflow export, sequ
 | `segul sequence rename`     | `SequenceRenaming`                           |
 | `segul sequence translate`  | `SequenceTranslation`                        |
 | `segul sequence transpose`  | `SequenceTranspose`                          |
+| `segul tree collapse`       | `TreeCollapse`                               |
+| `segul tree convert`        | `TreeConversion`                             |
+| `segul tree distance`       | `TreeDistance`                               |
+| `segul tree infer`          | `TreeInference`                              |
+| `segul tree rename`         | `TreeRenaming`                               |
+| `segul tree summary`        | `TreeSummary`                                |
 | `--plot` and report viewers | `PlotOptions` and `load_*_report()`          |

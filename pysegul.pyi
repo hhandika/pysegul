@@ -1,10 +1,12 @@
 """Type stubs for pysegul, Python bindings for SEGUL."""
 
-from typing import Any, Dict, List, Optional, Tuple, TypedDict, final
+from typing import Any, Dict, List, Optional, Tuple, TypedDict, Union, final
 
 # Output paths returned by the summary classes. Missing outputs are None.
 # Summary classes also return 'plots', a list of chart paths.
 _OutputPaths = Dict[str, Any]
+
+_RenamedTips = Optional[List[Tuple[str, str]]]
 
 class _AlignmentSummaryPaths(TypedDict):
     locus: str
@@ -460,3 +462,154 @@ class SequenceTranspose:
     ) -> "SequenceTranspose": ...
     def from_files(self, input_files: List[str]) -> None: ...
     def from_dir(self, input_dir: str) -> None: ...
+
+# Trees
+
+@final
+class TreeCollapse:
+    @property
+    def report_path(self) -> Optional[str]: ...
+    def __new__(
+        cls,
+        input_fmt: str,
+        output_path: str,
+        cutoff: float,
+        output_fmt: str = "newick",
+        support_value: Optional[str] = None,
+        translate: bool = True,
+        strip_annotations: bool = False,
+        gzip: bool = False,
+        checksum: Optional[str] = None,
+    ) -> "TreeCollapse": ...
+    def from_files(self, input_files: List[str]) -> None: ...
+    def from_dir(self, input_dir: str) -> None: ...
+
+@final
+class TreeConversion:
+    @property
+    def report_path(self) -> Optional[str]: ...
+    def __new__(
+        cls,
+        input_fmt: str,
+        output_path: str,
+        output_fmt: str = "newick",
+        translate: bool = True,
+        strip_annotations: bool = False,
+        gzip: bool = False,
+        checksum: Optional[str] = None,
+    ) -> "TreeConversion": ...
+    def from_files(self, input_files: List[str]) -> None: ...
+    def from_dir(self, input_dir: str) -> None: ...
+
+@final
+class TreeDistance:
+    @property
+    def report_path(self) -> Optional[str]: ...
+    def __new__(
+        cls,
+        input_fmt: str,
+        output_path: str,
+        metric: str = "rf",
+        target: Optional[str] = None,
+        against: Optional[str] = None,
+        burnin: Union[int, float, str, None] = None,
+        thin: Optional[int] = None,
+        sample: Optional[int] = None,
+        rooted: Optional[bool] = None,
+        allow_partial_taxa: bool = False,
+        triangle: str = "full",
+        diagonal: str = "zero",
+        long_format: bool = False,
+        output_prefix: Optional[str] = None,
+        plot: Optional[PlotOptions] = None,
+        checksum: Optional[str] = None,
+    ) -> "TreeDistance": ...
+    def from_files(self, input_files: List[str]) -> _OutputPaths: ...
+    def from_dir(self, input_dir: str) -> _OutputPaths: ...
+
+@final
+class TreeInference:
+    @property
+    def report_path(self) -> Optional[str]: ...
+    def __new__(
+        cls,
+        input_fmt: str,
+        datatype: str,
+        output_path: str,
+        method: str = "nj",
+        model: str = "jc69",
+        output_fmt: str = "newick",
+        bootstrap: int = 0,
+        seed: int = 42,
+        outgroup: Optional[List[str]] = None,
+        midpoint: bool = False,
+        search: str = "auto",
+        swap: str = "tbr",
+        replicates: int = 10,
+        gap_mode: str = "missing",
+        mp_branch_lengths: str = "acctran",
+        single_file: bool = False,
+        translate: bool = True,
+        gzip: bool = False,
+        output_prefix: Optional[str] = None,
+        checksum: Optional[str] = None,
+    ) -> "TreeInference": ...
+    def from_files(self, input_files: List[str]) -> _OutputPaths: ...
+    def from_dir(self, input_dir: str) -> _OutputPaths: ...
+
+@final
+class TreeRenaming:
+    input_files: List[str]
+    input_dir: str
+    @property
+    def report_path(self) -> Optional[str]: ...
+    def __new__(
+        cls,
+        input_fmt: str,
+        output_path: str,
+        output_fmt: str = "newick",
+        dry_run: bool = False,
+        translate: bool = True,
+        strip_annotations: bool = False,
+        gzip: bool = False,
+        checksum: Optional[str] = None,
+    ) -> "TreeRenaming": ...
+    # Renaming methods return (old name, new name) pairs in a dry run.
+    def replace_id(self, names: List[Tuple[str, str]]) -> _RenamedTips: ...
+    def replace_id_from_file(self, path: str) -> _RenamedTips: ...
+    def remove_string(self, input_str: str) -> _RenamedTips: ...
+    def remove_regex(self, regex: str, all: bool = False) -> _RenamedTips: ...
+    def replace_string(self, from_: str, /, to: str) -> _RenamedTips: ...
+    def replace_regex(self, regex: str, to: str, all: bool = False) -> _RenamedTips: ...
+
+@final
+class TreeSummary:
+    @property
+    def report_path(self) -> Optional[str]: ...
+    def __new__(
+        cls,
+        input_fmt: str,
+        output_path: str,
+        method: str = "mcc",
+        target: Optional[str] = None,
+        burnin: Union[int, float, str, None] = None,
+        min_clade_prob: Optional[float] = None,
+        rooted: Optional[bool] = None,
+        mcc_scoring: str = "log-product",
+        branch_lengths: str = "mean",
+        support_format: str = "proportion",
+        support_placement: str = "auto",
+        hpd: float = 0.95,
+        summarize_annotations: bool = True,
+        allow_partial_taxa: bool = False,
+        outgroup: Optional[List[str]] = None,
+        midpoint: bool = False,
+        output_fmt: str = "newick",
+        translate: bool = True,
+        strip_annotations: bool = False,
+        gzip: bool = False,
+        output_prefix: Optional[str] = None,
+        checksum: Optional[str] = None,
+    ) -> "TreeSummary": ...
+    def from_files(self, input_files: List[str]) -> _OutputPaths: ...
+    def from_dir(self, input_dir: str) -> _OutputPaths: ...
