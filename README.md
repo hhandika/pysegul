@@ -13,7 +13,7 @@ python -m pip install pysegul
 python -m pip show pysegul
 ```
 
-PySEGUL v0.5.0 supports Python 3.9 or later. **PySEGUL v1.0.0 and later** require Python 3.10 or later. See the [release notes](CHANGELOG.md) for compatibility changes.
+PySEGUL v0.5.0 supports Python 3.9 or later. The upcoming **PySEGUL v1.0.0 and later** require Python 3.10 or later. See the [release notes](CHANGELOG.md) for compatibility changes.
 
 ## Summarize alignments
 
