@@ -22,8 +22,7 @@ use crate::common::{
 const METHOD_ERR: &str = "Invalid tree method. Valid options: 'nj', 'bionj', 'upgma', 'mp'";
 const MODEL_ERR: &str =
     "Invalid distance model. Valid options: 'p', 'jc69', 'k2p', 'tn93', 'poisson'";
-const SEARCH_ERR: &str =
-    "Invalid parsimony search. Valid options: 'auto', 'exact', 'heuristic'";
+const SEARCH_ERR: &str = "Invalid parsimony search. Valid options: 'auto', 'exact', 'heuristic'";
 const SWAP_ERR: &str = "Invalid branch swapping. Valid options: 'none', 'nni', 'spr', 'tbr'";
 const GAP_MODE_ERR: &str = "Invalid gap mode. Valid options: 'missing', 'fifth'";
 const MP_LENGTHS_ERR: &str =

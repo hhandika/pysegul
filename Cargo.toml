@@ -19,3 +19,6 @@ segul-core = { git = "https://github.com/hhandika/segul", branch = "dev", featur
 ] }
 serde = "1.0"
 serde_json = "1.0"
+
+[profile.release]
+lto = "fat"

@@ -14,6 +14,7 @@
 ### Improvements
 
 - Faster pairwise distances from DNA alignments.
+- Smaller wheels.
 
 ### Breaking Changes
 

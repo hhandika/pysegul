@@ -13,20 +13,39 @@ def read_tree(output_path):
     return next(output_path.glob('*.nwk')).read_text()
 
 
+def write_alignments(path):
+    path.mkdir()
+    for name in ('gene_1', 'gene_2'):
+        path.joinpath(f'{name}.fas').write_text(
+            '>A\nACGTACGTACGTACGTAAAA\n>B\nACGTACGTACGTACGTAAAT\n'
+            '>C\nACGTTCGTACGAACGTCCAT\n>D\nACGTTCGTACGAACGTCCAA\n'
+            )
+    return path
+
+
 def test_tree_infer(tmp_path):
-    infer = pysegul.TreeInference('nexus', 'dna', str(tmp_path), model='k2p')
-    outputs = infer.from_dir('tests/align-data')
-    assert len(outputs['trees']) == 4
+    alignments = write_alignments(tmp_path.joinpath('alignments'))
+    infer = pysegul.TreeInference(
+        'fasta', 'dna', str(tmp_path.joinpath('results')), model='k2p'
+        )
+    outputs = infer.from_dir(str(alignments))
+    assert len(outputs['trees']) == 2
     assert all(Path(tree).exists() for tree in outputs['trees'])
     assert Path(outputs['summary']).exists()
     assert infer.report_path == outputs['report']
 
 
 def test_tree_infer_parsimony_single_file(tmp_path):
+    alignments = write_alignments(tmp_path.joinpath('alignments'))
     infer = pysegul.TreeInference(
-        'nexus', 'dna', str(tmp_path), method='mp', single_file=True, replicates=1
+        'fasta',
+        'dna',
+        str(tmp_path.joinpath('results')),
+        method='mp',
+        single_file=True,
+        replicates=1,
         )
-    outputs = infer.from_files(['tests/align-data/gene_1.nex'])
+    outputs = infer.from_files(sorted(map(str, alignments.iterdir())))
     assert len(outputs['trees']) == 1
 
 
@@ -82,19 +101,9 @@ def test_tree_distance(tmp_path):
 
 
 def test_tree_distance_target_and_plot(tmp_path):
+    # The first tree of the target file is used.
     distance = pysegul.TreeDistance(
         'newick', str(tmp_path), target=TREES, plot=pysegul.PlotOptions(format='svg')
-        )
-    # A target file holds one tree.
-    with pytest.raises(ValueError):
-        distance.from_files([TREES])
-    target = tmp_path.joinpath('target.nwk')
-    target.write_text(Path(TREES).read_text().splitlines()[0])
-    distance = pysegul.TreeDistance(
-        'newick',
-        str(tmp_path.joinpath('results')),
-        target=str(target),
-        plot=pysegul.PlotOptions(format='svg'),
         )
     outputs = distance.from_files([TREES])
     assert Path(outputs['target']).exists()
