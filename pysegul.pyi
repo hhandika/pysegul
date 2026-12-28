@@ -18,6 +18,53 @@ class _AlignmentSummaryPaths(TypedDict):
 
 def alphabet() -> str: ...
 
+# Downloads
+
+class _DownloadOutcome(TypedDict):
+    files: List[str]
+    completed: int
+    # Reasons by accession.
+    failures: Dict[str, str]
+
+@final
+class AssemblyDownload:
+    def __new__(
+        cls,
+        output_path: str,
+        source: str = "genbank",
+        connections: Optional[int] = None,
+        ncbi_api_key: Optional[str] = None,
+    ) -> "AssemblyDownload": ...
+    def from_accessions(self, accessions: List[str]) -> _DownloadOutcome: ...
+    def from_file(self, path: str) -> _DownloadOutcome: ...
+
+@final
+class ReadDownload:
+    def __new__(
+        cls,
+        output_path: str,
+        connections: Optional[int] = None,
+    ) -> "ReadDownload": ...
+    def from_accessions(self, accessions: List[str]) -> _DownloadOutcome: ...
+    def from_file(self, path: str) -> _DownloadOutcome: ...
+
+@final
+class SequenceDownload:
+    def __new__(
+        cls,
+        output_path: str,
+        content: str = "nucleotide",
+        source: str = "genbank",
+        gene: Optional[str] = None,
+        trim: bool = False,
+        split: bool = False,
+        naming: str = "species",
+        connections: Optional[int] = None,
+        ncbi_api_key: Optional[str] = None,
+    ) -> "SequenceDownload": ...
+    def from_accessions(self, accessions: List[str]) -> _DownloadOutcome: ...
+    def from_file(self, path: str) -> _DownloadOutcome: ...
+
 # Reports
 
 def load_align_report(path: str) -> Dict[str, Any]: ...

@@ -60,6 +60,9 @@ Version 1.0.0 also adds run reports, verification, reruns, workflow export, sequ
 | `segul align summary`       | `AlignmentSummary`                           |
 | `segul align trim`          | `AlignmentTrimming`                          |
 | `segul align unalign`       | `AlignmentUnalignment`                       |
+| `segul download assembly`   | `AssemblyDownload`                           |
+| `segul download reads`      | `ReadDownload`                               |
+| `segul download sequence`   | `SequenceDownload`                           |
 | `segul partition convert`   | `PartitionConversion`                        |
 | `segul read summary`        | `ReadSummary`                                |
 | `segul contig summary`      | `ContigSummary`                              |

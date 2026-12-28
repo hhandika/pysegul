@@ -7,6 +7,7 @@
 - Phylogenetic tree inference, summary trees, tree distances, format conversion, tip renaming, and weak-branch collapsing.
 - Write combined alignment summaries, per-locus taxon tables, and optional charts in one run.
 - Reproducible JSON reports across all tasks with optional file checksums, plus helpers to verify, rerun, and export workflows and Methods text.
+- Download reads, genome assemblies, and sequences from GenBank and ENA by accession.
 - Sequence sorting option for alignment concatenation.
 - Expanded read summary quality metrics, paired-end and cohort summaries, and technology-specific quality profiles.
 - Prebuilt wheels for Windows ARM64 and all supported Python versions on Windows and macOS.

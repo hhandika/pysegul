@@ -3,6 +3,7 @@
 
 mod align;
 mod common;
+mod download;
 mod genomics;
 mod plot;
 mod report;
@@ -15,6 +16,7 @@ use pyo3::prelude::*;
 #[pymodule]
 fn pysegul(m: &Bound<'_, PyModule>) -> PyResult<()> {
     align::register(m)?;
+    download::register(m)?;
     genomics::register(m)?;
     sequence::register(m)?;
     tree::register(m)?;
