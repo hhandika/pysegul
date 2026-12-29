@@ -6,6 +6,8 @@
 
 Use PySEGUL to process alignments, sequences, reads, contigs, and MAF files in Python with [SEGUL](https://segul.app). See the [Python guides](https://www.segul.app/docs/api-usage/python/intro/) for examples and options.
 
+> **Note:** PySEGUL v1.0.0 is not released yet. `pip` installs v0.5.0. Features marked v1.0.0 below will be available after the release.
+
 ## Install and check the version
 
 ```bash
@@ -49,6 +51,8 @@ print(pysegul.verify_report(outputs['report'])['passed'])
 Version 1.0.0 also adds run reports, verification, reruns, workflow export, sequence sorting during concatenation, and read quality profiles. See [Charts and Reports](https://www.segul.app/docs/api-usage/python/plots_reports/) for the Python API.
 
 ## Find a task
+
+The download and tree classes require **PySEGUL v1.0.0 or later**.
 
 | SEGUL command               | PySEGUL class                                |
 | --------------------------- | -------------------------------------------- |
