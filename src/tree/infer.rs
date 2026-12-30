@@ -19,7 +19,7 @@ use crate::common::{
     report_context, to_paths, to_py_err,
 };
 
-const METHOD_ERR: &str = "Invalid tree method. Valid options: 'nj', 'bionj', 'upgma', 'mp'";
+const METHOD_ERR: &str = "Invalid tree method. Valid options: 'nj', 'bionj', 'mp'";
 const MODEL_ERR: &str =
     "Invalid distance model. Valid options: 'p', 'jc69', 'k2p', 'tn93', 'poisson'";
 const SEARCH_ERR: &str = "Invalid parsimony search. Valid options: 'auto', 'exact', 'heuristic'";
@@ -33,7 +33,7 @@ const MP_LENGTHS_ERR: &str =
 /// input_fmt: 'auto', 'fasta', 'nexus', or 'phylip'.
 /// datatype: 'dna' or 'aa'.
 /// output_path: Output directory.
-/// method: 'nj', 'bionj', 'upgma', or 'mp' for maximum parsimony.
+/// method: 'nj', 'bionj', or 'mp' for maximum parsimony.
 /// model: Distance model, unused by 'mp'. 'p', 'jc69', 'k2p', 'tn93' for DNA.
 ///     'p', 'jc69', 'poisson' for amino acids.
 /// output_fmt: 'newick', 'nexus', 'phyloxml', or 'nexml'.
