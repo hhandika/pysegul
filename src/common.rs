@@ -66,7 +66,7 @@ pub fn output_dict<'py>(
     Ok(dict)
 }
 
-/// Parse an optional checksum mode string, falling back to `SEGUL_CHECKSUM` / `none`.
+/// Parse an optional checksum mode string, falling back to `SEGUL_CHECKSUM` / `all`.
 pub fn parse_checksum(value: Option<&str>) -> PyResult<ChecksumMode> {
     match value {
         Some(raw) => parse(raw, CHECKSUM_ERR),

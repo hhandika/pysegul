@@ -41,12 +41,14 @@ import pysegul
 
 summary = pysegul.AlignmentSummary(
     'nexus', 'dna', 'details', per_locus=True,
-    plot=pysegul.PlotOptions(format='svg'), checksum='all',
+    plot=pysegul.PlotOptions(format='svg'),
 )
 outputs = summary.from_dir('alignments')
 print(outputs['per_locus_dir'], outputs['taxon'])
 print(pysegul.verify_report(outputs['report'])['passed'])
 ```
+
+Run reports record SHA-256 checksums of input and output files. Set `checksum='none'` to skip them. `run_report` also draws figures exported from the SEGUI composer again from their report.
 
 Version 1.0.0 also adds run reports, verification, reruns, workflow export, sequence sorting during concatenation, and read quality profiles. See [Charts and Reports](https://www.segul.app/docs/api-usage/python/plots_reports/) for the Python API.
 

@@ -138,6 +138,7 @@ fn verify_report(
 }
 
 /// Replay a `report.json` task into `output_dir`, returning the new report dict.
+/// Also draws figures exported from the SEGUI composer.
 #[pyfunction]
 #[pyo3(signature = (path, output_dir, input_dir=None, checksum=None, verify_inputs=true))]
 fn run_report(

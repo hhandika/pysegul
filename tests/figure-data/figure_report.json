@@ -1,0 +1,349 @@
+{
+  "schema_version": 3,
+  "kind": "figure.compose",
+  "run": {
+    "segul_core_version": "0.25.0",
+    "frontend": {
+      "name": "segui",
+      "version": "1.0.0"
+    },
+    "timestamp_utc": "2026-12-29T22:43:51Z",
+    "elapsed_ms": 1,
+    "platform": {
+      "os": "linux",
+      "arch": "x86_64",
+      "threads": 1
+    },
+    "checksum_mode": "all",
+    "checksum_algorithm": "sha256"
+  },
+  "inputs": {
+    "source_mode": "files",
+    "base_dir": "tests/figure-data",
+    "primary": [
+      {
+        "path": "genes.nwk",
+        "size_bytes": 89,
+        "sha256": "3fddac21ef685eb37e2a6ba072370a7ca8f70fe6603a74d72bb19c2bb37d4b19"
+      }
+    ]
+  },
+  "parameters": {
+    "figure": {
+      "export": {
+        "archival": false,
+        "format": "typst",
+        "png_scale": 4.0
+      },
+      "generator": {
+        "segul-plot": "0.25.0"
+      },
+      "layout": {
+        "background": null,
+        "caption_size_pt": 8.0,
+        "column_gutter_mm": 4.0,
+        "font_family": null,
+        "label_size_pt": 10.0,
+        "label_suffix": null,
+        "landscape": false,
+        "margin_mm": 12.0,
+        "page": "a4",
+        "panel_labels": "lower-paren",
+        "panel_title": "center",
+        "row_gutter_mm": 6.0,
+        "theme": "light",
+        "title": "Figure 1"
+      },
+      "pages": [
+        {
+          "columns": 2,
+          "panels": [
+            {
+              "border": {
+                "padding_pt": 4.0,
+                "radius_pt": 0.0,
+                "stroke": {
+                  "dash": "solid",
+                  "width_pt": 1.0
+                }
+              },
+              "caption": "Support",
+              "col_span": 1,
+              "row_span": 2,
+              "source": "tree-1"
+            },
+            {
+              "caption": null,
+              "col_span": 1,
+              "row_span": 1,
+              "source": "chart-1"
+            }
+          ],
+          "rows": 2
+        }
+      ],
+      "schema": "segul-figure",
+      "sources": {
+        "chart-1": {
+          "kind": "chart",
+          "name": "Sites",
+          "path": "",
+          "settings": {
+            "chart": "sites",
+            "data": {
+              "categories": [
+                "A",
+                "B",
+                "C"
+              ],
+              "kind": "Bar",
+              "series": [
+                {
+                  "color": 4280000119,
+                  "dashed": false,
+                  "lower": null,
+                  "name": "One",
+                  "upper": null,
+                  "x": [],
+                  "y": [
+                    1.0,
+                    4.0,
+                    2.5
+                  ]
+                },
+                {
+                  "color": 4292435714,
+                  "dashed": true,
+                  "lower": null,
+                  "name": "Two",
+                  "upper": null,
+                  "x": [],
+                  "y": [
+                    1.0,
+                    4.0,
+                    2.5
+                  ]
+                }
+              ],
+              "title": "Sites",
+              "x_label": "Type",
+              "y_label": "Count",
+              "y_max": 6.0,
+              "y_min": 0.0,
+              "zones": [
+                {
+                  "color": 1088891274,
+                  "from": 0.0,
+                  "to": 2.0
+                }
+              ]
+            },
+            "report": "read-summary"
+          }
+        },
+        "tree-1": {
+          "kind": "tree",
+          "name": "support.nwk",
+          "path": "genes.nwk",
+          "settings": {
+            "figure": {
+              "align_tips": true,
+              "axis": "ScaleBar",
+              "axis_decimals": 2,
+              "axis_label": "Substitutions",
+              "axis_unit": "s",
+              "bar_color": 4292435714,
+              "bar_opacity": 0.3,
+              "bar_thickness": 0.4,
+              "bold_tips": false,
+              "branch_width": 1.5,
+              "colormap": "viridis",
+              "grid": false,
+              "legend": {
+                "background": "Outline",
+                "bold": true,
+                "corner": "BottomRight",
+                "entries": [
+                  {
+                    "Symbols": {
+                      "label": "UFboot",
+                      "strong": "\u226595",
+                      "weak": "70\u201395"
+                    }
+                  },
+                  {
+                    "Colors": {
+                      "label": "SH-aLRT",
+                      "max": "90",
+                      "min": "60"
+                    }
+                  }
+                ],
+                "font_size": 10.0,
+                "is_row": false,
+                "italic": false,
+                "names_hidden": false,
+                "names_last": true,
+                "title": "Key"
+              },
+              "row_height": 20.0,
+              "scale_bar_align": "Center",
+              "scale_bar_length": null,
+              "show_node_labels": true,
+              "show_tip_names": true,
+              "tip_font_size": 12.0,
+              "title": "Tree"
+            },
+            "marks": [
+              {
+                "align_to": "clade",
+                "color": {
+                  "b": 2,
+                  "g": 95,
+                  "r": 217
+                },
+                "kind": "box",
+                "radius": 0,
+                "reach": "names",
+                "tips": [
+                  "A",
+                  "B"
+                ]
+              },
+              {
+                "color": {
+                  "b": 2,
+                  "g": 95,
+                  "r": 217
+                },
+                "kind": "branches",
+                "tips": [
+                  "C",
+                  "D"
+                ]
+              },
+              {
+                "align": "center",
+                "align_to": "clade",
+                "color": {
+                  "b": 2,
+                  "g": 95,
+                  "r": 217
+                },
+                "kind": "label",
+                "text": "Clade",
+                "tips": [
+                  "A",
+                  "B"
+                ]
+              },
+              {
+                "align_to": "clade",
+                "color": {
+                  "b": 2,
+                  "g": 95,
+                  "r": 217
+                },
+                "each_tip": true,
+                "flip": false,
+                "kind": "silhouette",
+                "side": "after",
+                "silhouette": {
+                  "attribution": "A. Name",
+                  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+                  "name": "Rattus",
+                  "source_id": "rattus",
+                  "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 2 1\">\n<path d=\"M0 0h2v1z\" fill=\"#000000\"/></svg>"
+                },
+                "size": 200,
+                "tips": [
+                  "C",
+                  "D"
+                ]
+              }
+            ],
+            "rows": {
+              "bar_layer": null,
+              "color": {
+                "layer": 0,
+                "max": 90.0,
+                "min": 70.0
+              },
+              "decimals": 1,
+              "layers": [
+                0,
+                1
+              ],
+              "scale": "Lengths"
+            },
+            "support_names": [
+              "alrt",
+              "uf"
+            ],
+            "symbols": {
+              "part_index": null,
+              "preset": "UfBoot",
+              "strong": 0.0,
+              "weak": 0.0
+            },
+            "tip_format": null,
+            "tip_names": {
+              "G": "Renamed_tip"
+            },
+            "tree_index": 0,
+            "view": {
+              "collapse": {
+                "cutoff": 55.0,
+                "part_index": 1
+              },
+              "folded": [
+                [
+                  "A",
+                  "B",
+                  "G"
+                ]
+              ],
+              "ladder": "decreasing",
+              "rooting": {
+                "kind": "midpoint"
+              },
+              "tip_order": [
+                "A",
+                "B",
+                "G",
+                "C",
+                "D",
+                "E",
+                "F"
+              ]
+            }
+          }
+        }
+      },
+      "version": 1
+    },
+    "file_name": "figure.typ",
+    "font_family": "DejaVu Sans",
+    "sources": {
+      "tree-1": {
+        "file": 0
+      }
+    }
+  },
+  "outputs": {
+    "output_dir": "results",
+    "files": [
+      {
+        "role": "figure",
+        "path": "figure.typ",
+        "size_bytes": 12500,
+        "sha256": "eebe70aee4904fa342f0fcf562797ec22c22b61ddfc16ff920370c416900b5f2"
+      }
+    ]
+  },
+  "statistics": {
+    "files_read": 1,
+    "files_written": 1,
+    "items_processed": 2
+  }
+}

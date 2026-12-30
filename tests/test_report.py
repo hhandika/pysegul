@@ -123,3 +123,38 @@ def test_legacy_flat_report_compatibility(tmp_path):
     loaded = pysegul.load_align_report(str(legacy))
     assert loaded['datatype'] == 'dna'
     assert 'summary' in loaded
+
+
+@pytest.mark.parametrize(
+    ('env_mode', 'options', 'expected'),
+    [
+        (None, {}, 'all'),
+        ('none', {}, 'none'),
+        (None, {'checksum': 'none'}, 'none'),
+    ],
+)
+def test_default_checksum(tmp_path, monkeypatch, env_mode, options, expected):
+    monkeypatch.delenv('SEGUL_CHECKSUM', raising=False)
+    if env_mode:
+        monkeypatch.setenv('SEGUL_CHECKSUM', env_mode)
+    summary = pysegul.AlignmentSummary('nexus', 'dna', str(tmp_path), **options)
+    summary.from_dir('tests/align-data')
+    report = pysegul.load_report(summary.report_path)
+    assert report['run']['checksum_mode'] == expected
+    files = report['inputs']['primary'] + report['outputs']['files']
+    assert all(bool(f.get('sha256')) == (expected == 'all') for f in files)
+
+
+def test_draw_figure_from_report(tmp_path):
+    # Composed in SEGUI. Typst source needs no fonts.
+    source = 'tests/figure-data/figure_report.json'
+    report = pysegul.run_report(source, str(tmp_path))
+    assert report['kind'] == 'figure.compose'
+    typst = tmp_path.joinpath('figure.typ')
+    assert typst.read_text().count('Figure 1') >= 1
+    copy = tmp_path.joinpath('figure_report.json')
+    assert pysegul.verify_report(str(copy))['passed'] is True
+    # Drawing the copy gives the same file.
+    again = tmp_path.joinpath('again')
+    pysegul.run_report(str(copy), str(again))
+    assert again.joinpath('figure.typ').read_bytes() == typst.read_bytes()

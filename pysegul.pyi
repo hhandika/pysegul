@@ -115,6 +115,8 @@ class PlotOptions:
         palette: str = "dark2",
         colormap: str = "viridis",
         cvd: Optional[str] = None,
+        dpi: int = 300,
+        archival: bool = False,
     ) -> "PlotOptions": ...
 
 # Alignments

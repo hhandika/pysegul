@@ -16,6 +16,7 @@ pyo3 = { version = "0.30.1", features = [
 ] }
 segul-core = { git = "https://github.com/hhandika/segul", branch = "dev", features = [
     "download",
+    "figure",
     "tree",
 ] }
 serde = "1.0"

@@ -6,16 +6,17 @@
 
 - Phylogenetic tree inference, summary trees, tree distances, format conversion, tip renaming, and weak-branch collapsing.
 - Write combined alignment summaries, per-locus taxon tables, and optional charts in one run.
-- Reproducible JSON reports across all tasks with optional file checksums, plus helpers to verify, rerun, and export workflows and Methods text.
+- Reproducible JSON reports across all tasks with SHA-256 checksums of input and output files, plus helpers to verify, rerun, and export workflows and Methods text.
 - Download reads, genome assemblies, and sequences from GenBank and ENA by accession.
 - Sequence sorting option for alignment concatenation.
+- Draw figures exported from the SEGUI composer again from their report with `run_report`.
+- Typst charts, PNG resolution (`dpi`), and archival PDF (`archival`) in `PlotOptions`.
 - Expanded read summary quality metrics, paired-end and cohort summaries, and technology-specific quality profiles.
 - Prebuilt wheels for Windows ARM64 and all supported Python versions on Windows and macOS.
 
 ### Improvements
 
 - Faster pairwise distances from DNA alignments.
-- Smaller wheels.
 
 ### Breaking Changes
 
@@ -23,6 +24,7 @@
 - Individual tables move into `per_locus/`. The new `per_locus_dir` key is `None` when disabled.
 - Require Python 3.10 or later.
 - Rename the previous default read summary mode to basic (keeping `default` as an alias).
+- Charts look different, as they are now drawn like figures in SEGUI. PNG charts are 300 dpi, and SVG charts need a font.
 
 ## v0.5.0 - 2026-11-16
 

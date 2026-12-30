@@ -103,7 +103,7 @@ def test_tree_distance(tmp_path):
 def test_tree_distance_target_and_plot(tmp_path):
     # The first tree of the target file is used.
     distance = pysegul.TreeDistance(
-        'newick', str(tmp_path), target=TREES, plot=pysegul.PlotOptions(format='svg')
+        'newick', str(tmp_path), target=TREES, plot=pysegul.PlotOptions(format='typst')
         )
     outputs = distance.from_files([TREES])
     assert Path(outputs['target']).exists()
