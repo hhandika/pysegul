@@ -12,11 +12,13 @@
 - Draw figures exported from the SEGUI composer again from their report with `run_report`.
 - Typst charts, PNG resolution (`dpi`), and archival PDF (`archival`) in `PlotOptions`.
 - Expanded read summary quality metrics, paired-end and cohort summaries, and technology-specific quality profiles.
+- L50, L90, auN, length quartiles, and N per 100 kb in contig summaries, and a minimum contig length with `min_length`.
 - Prebuilt wheels for Windows ARM64 and all supported Python versions on Windows and macOS.
 
 ### Improvements
 
 - Faster pairwise distances from DNA alignments.
+- More accurate duplicate read percentages in read summaries.
 
 ### Breaking Changes
 

@@ -22,6 +22,7 @@ const INPUT_FMT_ERR: &str = "Invalid input format. Valid options: 'auto', 'fasta
 /// output_dir: Output directory.
 /// output_prefix: Name of the output files.
 /// plot: Chart options. Writes charts when set.
+/// min_length: Leave out contigs shorter than this length in bp.
 ///
 /// The run methods return a dict of output paths: 'summary', 'report',
 /// and 'plots' (a list).
@@ -34,19 +35,21 @@ pub(crate) struct ContigSummary {
     output_prefix: Option<String>,
     plot: Option<PlotOptions>,
     checksum: ChecksumMode,
+    min_length: usize,
     last_report: Option<PathBuf>,
 }
 
 #[pymethods]
 impl ContigSummary {
     #[new]
-    #[pyo3(signature = (input_fmt, output_dir, output_prefix=None, plot=None, checksum=None))]
+    #[pyo3(signature = (input_fmt, output_dir, output_prefix=None, plot=None, checksum=None, min_length=0))]
     fn new(
         input_fmt: &str,
         output_dir: &str,
         output_prefix: Option<String>,
         plot: Option<PlotOptions>,
         checksum: Option<&str>,
+        min_length: usize,
     ) -> PyResult<Self> {
         Ok(Self {
             input_files: Vec::new(),
@@ -56,6 +59,7 @@ impl ContigSummary {
             output_prefix,
             plot,
             checksum: parse_checksum(checksum)?,
+            min_length,
             last_report: None,
         })
     }
@@ -91,6 +95,7 @@ impl ContigSummary {
         let prefix = self.output_prefix.as_deref();
         let files =
             ContigSummaryHandler::new(&self.input_files, &self.input_fmt, &self.output_dir, prefix)
+                .with_min_length(self.min_length)
                 .with_report_context(report_context(self.checksum, self.input_dir.as_deref()))
                 .try_summarize()
                 .map_err(to_py_err)?;

@@ -34,7 +34,7 @@ const QC_PROFILE_ERR: &str =
 /// output_path: Output directory.
 /// output_prefix: Name of the output files.
 /// phred: Quality score offset. 'auto', '33', or '64'.
-/// dup_sketch_size: Distinct sequences sampled to estimate duplication in complete mode.
+/// dup_sketch_size: Distinct sequences kept to estimate duplication levels in complete mode, or 0 to count all.
 /// plot: Chart options. Writes charts when set.
 /// qc_profile: Quality-check profile: 'auto', 'short-wgs', 'amplicon', 'long-ont', or 'long-hifi'.
 ///
