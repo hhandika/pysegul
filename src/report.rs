@@ -138,9 +138,11 @@ fn verify_report(
 }
 
 /// Replay a `report.json` task into `output_dir`, returning the new report dict.
-/// Also draws figures exported from the SEGUI composer.
+/// Also draws figures exported from SEGUI, and repeats edits saved from its
+/// viewers. Edits need the file they were made to; set it with `input` when
+/// it was replaced or moved.
 #[pyfunction]
-#[pyo3(signature = (path, output_dir, input_dir=None, checksum=None, verify_inputs=true))]
+#[pyo3(signature = (path, output_dir, input_dir=None, checksum=None, verify_inputs=true, input=None))]
 fn run_report(
     py: Python<'_>,
     path: &str,
@@ -148,11 +150,13 @@ fn run_report(
     input_dir: Option<&str>,
     checksum: Option<&str>,
     verify_inputs: bool,
+    input: Option<&str>,
 ) -> PyResult<Py<PyAny>> {
     let checksum_mode = checksum.map(|c| parse_checksum(Some(c))).transpose()?;
     let opts = RerunOptions {
         input_base: input_dir.map(|p| Path::new(p).to_path_buf()),
         output_dir: Some(Path::new(output_dir).to_path_buf()),
+        input_file: input.map(|p| Path::new(p).to_path_buf()),
         verify_inputs,
         checksum_mode,
         frontend: FrontendInfo::python(env!("CARGO_PKG_VERSION")),

@@ -4,12 +4,15 @@
 
 ### New Features
 
+- Export a tree or an alignment's character counts with `PlotOptions.export_tree` and `PlotOptions.export_characters`, including editable Typst source.
 - Phylogenetic tree inference, summary trees, tree distances, format conversion, tip renaming, and weak-branch collapsing.
 - Write combined alignment summaries, per-locus taxon tables, and optional charts in one run.
 - Reproducible JSON reports across all tasks with SHA-256 checksums of input and output files, plus helpers to verify, rerun, and export workflows and Methods text.
 - Download reads, genome assemblies, and sequences from GenBank and ENA by accession.
 - Sequence sorting option for alignment concatenation.
+- More alignment trimming methods, which can be combined.
 - Draw figures exported from the SEGUI composer again from their report with `run_report`.
+- Rerun figures, and edits to alignments and trees, saved from the SEGUI viewers. Set the original file with `input`.
 - Typst charts, PNG resolution (`dpi`), and archival PDF (`archival`) in `PlotOptions`.
 - Expanded read summary quality metrics, paired-end and cohort summaries, and technology-specific quality profiles.
 - L50, L90, auN, length quartiles, and N per 100 kb in contig summaries, and a minimum contig length with `min_length`.
@@ -19,9 +22,12 @@
 
 - Faster pairwise distances from DNA alignments.
 - More accurate duplicate read percentages in read summaries.
+- Steadier run times for read summaries of several files.
 
 ### Breaking Changes
 
+- Trimming by missing data keeps sites exactly at the threshold.
+- Alignments with no sites left after trimming are no longer written.
 - With `per_locus=True`, `AlignmentSummary` returns output paths instead of an empty dictionary. 
 - Individual tables move into `per_locus/`. The new `per_locus_dir` key is `None` when disabled.
 - Require Python 3.10 or later.

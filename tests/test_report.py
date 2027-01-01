@@ -1,3 +1,4 @@
+import hashlib
 import json
 import pysegul
 import pytest
@@ -158,3 +159,43 @@ def test_draw_figure_from_report(tmp_path):
     again = tmp_path.joinpath('again')
     pysegul.run_report(str(copy), str(again))
     assert again.joinpath('figure.typ').read_bytes() == typst.read_bytes()
+
+
+def test_repeat_edits_with_the_original_file(tmp_path):
+    # As saved over the file in the SEGUI alignment viewer.
+    edited = tmp_path.joinpath('locus.fas')
+    edited.write_text('>first\nACGA\n')
+    original = tmp_path.joinpath('original.fas')
+    original.write_text('>a\nACGT-A\n>b\nAC-TTA\n')
+    convert = pysegul.AlignmentConversion('fasta', 'dna', str(tmp_path.joinpath('run')), 'nexus')
+    convert.from_files([str(original)])
+    report = pysegul.load_report(convert.report_path)
+    source = report['inputs']['primary'][0]
+    source['path'] = edited.name
+    report['inputs']['base_dir'] = str(tmp_path)
+    report['kind'] = 'align.edit'
+    report['parameters'] = {
+        'source': {
+            'sha256': hashlib.sha256(original.read_bytes()).hexdigest(),
+            'size_bytes': original.stat().st_size,
+            'is_replaced': True,
+        },
+        'input_format': 'fasta',
+        'datatype': 'dna',
+        'output_format': 'fasta',
+        'file_name': edited.name,
+        'source_taxa': 2,
+        'source_sites': 6,
+        'taxa': [{'row': 1, 'name': 'a', 'new_name': 'first'}],
+        'kept_sites': [[1, 3], [6, 6]],
+    }
+    report.pop('statistics', None)
+    path = tmp_path.joinpath('locus_report.json')
+    path.write_text(json.dumps(report))
+
+    again = tmp_path.joinpath('again')
+    with pytest.raises(Exception, match='Select the original file'):
+        pysegul.run_report(str(path), str(again))
+    repeated = pysegul.run_report(str(path), str(again), input=str(original))
+    assert repeated['kind'] == 'align.edit'
+    assert again.joinpath(edited.name).read_text() == edited.read_text()

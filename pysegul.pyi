@@ -1,5 +1,6 @@
 """Type stubs for pysegul, Python bindings for SEGUL."""
 
+from os import PathLike
 from typing import Any, Dict, List, Optional, Tuple, TypedDict, Union, final
 
 # Output paths returned by the summary classes. Missing outputs are None.
@@ -84,6 +85,7 @@ def run_report(
     input_dir: Optional[str] = None,
     checksum: Optional[str] = None,
     verify_inputs: bool = True,
+    input: Optional[str] = None,
 ) -> Dict[str, Any]: ...
 def run_workflow(
     path: str,
@@ -118,6 +120,21 @@ class PlotOptions:
         dpi: int = 300,
         archival: bool = False,
     ) -> "PlotOptions": ...
+    def export_tree(
+        self,
+        tree: Union[str, PathLike[str]],
+        output: Union[str, PathLike[str]],
+        *,
+        width_mm: float = 85.0,
+        labels: Optional[Dict[str, str]] = None,
+    ) -> None: ...
+    def export_characters(
+        self,
+        report: Union[str, PathLike[str]],
+        output: Union[str, PathLike[str]],
+        *,
+        width_mm: float = 85.0,
+    ) -> None: ...
 
 # Alignments
 
@@ -259,6 +276,21 @@ class AlignmentTrimming:
     ) -> "AlignmentTrimming": ...
     def missing_data(self, max_missing: float) -> None: ...
     def parsimony_inf(self, threshold: int) -> None: ...
+    def trim(
+        self,
+        *,
+        max_missing: Optional[float] = None,
+        auto_gap: bool = False,
+        min_pars_inf: Optional[int] = None,
+        remove_singletons: bool = False,
+        max_entropy: Optional[float] = None,
+        entropy_window: int = 0,
+        codon: bool = False,
+        ends_only: bool = False,
+        min_block: Optional[int] = None,
+        save_removed: bool = False,
+        partition: Optional[str] = None,
+    ) -> None: ...
 
 @final
 class AlignmentUnalignment:

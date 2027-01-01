@@ -21,6 +21,60 @@ def test_align_summary_plot(tmp_path):
     assert Path(outputs['plots'][0]).parent == tmp_path.joinpath('plots')
 
 
+def test_export_tree(tmp_path):
+    tree = tmp_path / 'tree.nwk'
+    tree.write_text('((sample_A:1,B:2):1,C:3);')
+    out = tmp_path / 'figures' / 'tree.typ'
+    TYPST.export_tree(tree, out, labels={'sample_A': 'A'})
+    source = out.read_text(encoding='utf-8')
+    assert '#block(width: 240.94pt' in source
+    assert '"A"' in source and '"B"' in source and 'sample_A' not in source
+    assert 'sample_A' in tree.read_text()
+    with pytest.raises(FileExistsError):
+        TYPST.export_tree(tree, out)
+    assert out.read_text(encoding='utf-8') == source
+
+
+def test_export_characters(tmp_path):
+    data = tmp_path / 'alignment.fas'
+    data.write_text('>one\nA-G?\n>two\nACGT\n')
+    summary = pysegul.AlignmentSummary('fasta', 'dna', str(tmp_path))
+    outputs = summary.from_files([str(data)])
+    out = tmp_path / 'characters.typ'
+    TYPST.export_characters(outputs['report'], out, width_mm=120)
+    source = out.read_text(encoding='utf-8')
+    assert '#let segul-chart()' in source and 'width: 340.16pt' in source
+    assert '- (gap)' in source and '? (missing)' in source
+    assert '"Characters"' in source and '"T"' in source
+
+
+@pytest.mark.parametrize('format', ['png', 'svg', 'pdf'])
+def test_standalone_figures(tmp_path, format):
+    plot = pysegul.PlotOptions(format=format)
+    tree = tmp_path / 'tree.nwk'
+    tree.write_text('((A,B),C);')
+    summary = pysegul.AlignmentSummary('nexus', 'dna', str(tmp_path))
+    outputs = summary.from_dir('tests/align-data')
+    a = tmp_path / f'tree.{format}'
+    b = tmp_path / f'characters.{format}'
+    try:
+        plot.export_tree(tree, a)
+        plot.export_characters(outputs['report'], b)
+    except ValueError as error:
+        if 'No fonts' not in str(error):
+            raise
+        pytest.skip('No fonts installed')
+    assert a.stat().st_size > 0 and b.stat().st_size > 0
+
+
+@pytest.mark.parametrize('width', [0, -1, float('nan'), float('inf')])
+def test_figure_width(tmp_path, width):
+    with pytest.raises(ValueError, match='width_mm'):
+        TYPST.export_tree('tree.nwk', tmp_path / 'tree.typ', width_mm=width)
+    with pytest.raises(ValueError, match='width_mm'):
+        TYPST.export_characters('report.json', tmp_path / 'chart.typ', width_mm=width)
+
+
 def test_align_summary_per_locus_plot(tmp_path):
     summary = pysegul.AlignmentSummary(
         'nexus', 'dna', str(tmp_path), per_locus=True, plot=TYPST
