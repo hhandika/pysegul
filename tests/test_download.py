@@ -50,5 +50,15 @@ def test_text_that_is_not_an_accession_fails(tmp_path):
         'files': [],
         'completed': 0,
         'failures': {'nope': 'Not found in GenBank.'},
+        'report': None,
     }
     assert not output.exists()
+
+
+@pytest.mark.parametrize(
+    'downloader', [pysegul.ZenodoDownload, pysegul.FigshareDownload]
+)
+def test_invalid_record_type(tmp_path, downloader):
+    download = downloader(str(tmp_path / 'out'))
+    with pytest.raises(ValueError, match="'archive'"):
+        download.from_record('6459213', types=['pdf'])

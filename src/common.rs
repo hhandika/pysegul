@@ -7,11 +7,14 @@ use std::str::FromStr;
 use pyo3::{exceptions::PyValueError, prelude::*, types::PyDict};
 use segul_core::{
     helper::types::OutputFmt,
-    report::{ChecksumMode, FrontendInfo, ReportContext, RunReport},
+    report::{ChecksumAlgorithm, ChecksumMode, FrontendInfo, ReportContext, RunReport},
 };
 
 pub const CHECKSUM_ERR: &str =
     "Invalid checksum mode. Valid options: 'none', 'outputs', 'inputs', 'all'";
+
+pub const CHECKSUM_ALGORITHM_ERR: &str =
+    "Invalid checksum algorithm. Valid options: 'sha256', 'blake3'";
 
 pub const SEQ_OUTPUT_FMT_ERR: &str = "Invalid output format. \
     Valid options: 'fasta', 'nexus', 'phylip', \
@@ -66,18 +69,53 @@ pub fn output_dict<'py>(
     Ok(dict)
 }
 
-/// Parse an optional checksum mode string, falling back to `SEGUL_CHECKSUM` / `all`.
-pub fn parse_checksum(value: Option<&str>) -> PyResult<ChecksumMode> {
-    match value {
-        Some(raw) => parse(raw, CHECKSUM_ERR),
-        None => Ok(ChecksumMode::from_env()),
+/// Files to record checksums of, and how to compute them.
+#[derive(Clone, Copy)]
+pub struct ChecksumOptions {
+    pub mode: ChecksumMode,
+    pub algorithm: ChecksumAlgorithm,
+}
+
+impl ChecksumOptions {
+    /// Defaults from `SEGUL_CHECKSUM` and `SEGUL_CHECKSUM_ALGORITHM`.
+    pub fn from_env() -> Self {
+        Self {
+            mode: ChecksumMode::from_env(),
+            algorithm: ChecksumAlgorithm::from_env(),
+        }
     }
 }
 
+/// Parse optional checksum settings, falling back to the environment.
+pub fn parse_checksum(mode: Option<&str>, algorithm: Option<&str>) -> PyResult<ChecksumOptions> {
+    let (mode, algorithm) = parse_checksum_options(mode, algorithm)?;
+    Ok(ChecksumOptions {
+        mode: ChecksumMode::resolve(mode),
+        algorithm: ChecksumAlgorithm::resolve(algorithm),
+    })
+}
+
+/// Parse checksum settings, keeping those not given as `None`.
+pub fn parse_checksum_options(
+    mode: Option<&str>,
+    algorithm: Option<&str>,
+) -> PyResult<(Option<ChecksumMode>, Option<ChecksumAlgorithm>)> {
+    Ok((
+        mode.map(|raw| parse(raw, CHECKSUM_ERR)).transpose()?,
+        algorithm
+            .map(|raw| parse(raw, CHECKSUM_ALGORITHM_ERR))
+            .transpose()?,
+    ))
+}
+
 /// Build a [`ReportContext`] attributing the run to `pysegul`.
-pub fn report_context(checksum: ChecksumMode, input_dir: Option<&Path>) -> ReportContext {
-    ReportContext::new(FrontendInfo::python(env!("CARGO_PKG_VERSION")), checksum)
-        .with_input_dir(input_dir.map(Path::to_path_buf))
+pub fn report_context(checksum: ChecksumOptions, input_dir: Option<&Path>) -> ReportContext {
+    ReportContext::new(
+        FrontendInfo::python(env!("CARGO_PKG_VERSION")),
+        checksum.mode,
+    )
+    .with_checksum_algorithm(checksum.algorithm)
+    .with_input_dir(input_dir.map(Path::to_path_buf))
 }
 
 /// Append chart paths written after a task to its unified `report.json`.

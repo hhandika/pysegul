@@ -199,3 +199,42 @@ def test_repeat_edits_with_the_original_file(tmp_path):
     repeated = pysegul.run_report(str(path), str(again), input=str(original))
     assert repeated['kind'] == 'align.edit'
     assert again.joinpath(edited.name).read_text() == edited.read_text()
+
+
+@pytest.mark.parametrize(
+    ('env_algorithm', 'options', 'expected'),
+    [
+        (None, {}, 'sha256'),
+        (None, {'checksum_algorithm': 'sha256'}, 'sha256'),
+        (None, {'checksum_algorithm': 'blake3'}, 'blake3'),
+        ('blake3', {}, 'blake3'),
+        ('blake3', {'checksum_algorithm': 'sha256'}, 'sha256'),
+    ],
+)
+def test_checksum_algorithm(tmp_path, monkeypatch, env_algorithm, options, expected):
+    monkeypatch.delenv('SEGUL_CHECKSUM', raising=False)
+    monkeypatch.delenv('SEGUL_CHECKSUM_ALGORITHM', raising=False)
+    if env_algorithm:
+        monkeypatch.setenv('SEGUL_CHECKSUM_ALGORITHM', env_algorithm)
+    summary = pysegul.AlignmentSummary('nexus', 'dna', str(tmp_path / 'run'), **options)
+    summary.from_dir('tests/align-data')
+    report = pysegul.load_report(summary.report_path)
+    assert report['run']['checksum_algorithm'] == expected
+    files = report['inputs']['primary'] + report['outputs']['files']
+    other = {'sha256': 'blake3', 'blake3': 'sha256'}[expected]
+    assert all(f.get(expected) and not f.get(other) for f in files)
+    assert pysegul.verify_report(summary.report_path)['passed']
+
+    # Reruns keep the algorithm of the report unless another is set.
+    monkeypatch.delenv('SEGUL_CHECKSUM_ALGORITHM', raising=False)
+    rerun = pysegul.run_report(summary.report_path, str(tmp_path / 'rerun'))
+    assert rerun['run']['checksum_algorithm'] == expected
+    rerun = pysegul.run_report(
+        summary.report_path, str(tmp_path / 'other'), checksum_algorithm=other
+    )
+    assert rerun['run']['checksum_algorithm'] == other
+
+
+def test_invalid_checksum_algorithm(tmp_path):
+    with pytest.raises(ValueError, match='Invalid checksum algorithm'):
+        pysegul.AlignmentSummary('nexus', 'dna', str(tmp_path), checksum_algorithm='md5')

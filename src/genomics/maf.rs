@@ -11,12 +11,11 @@ use segul_core::{
     },
     helper::{finder::MafFileFinder, types::OutputFmt},
     plot::maf::plot_maf_summary,
-    report::ChecksumMode,
 };
 
 use crate::common::{
-    SEQ_OUTPUT_FMT_ERR, append_plots_to_report, output_dict, parse, parse_checksum, path_str,
-    report_context, to_paths, to_py_err,
+    ChecksumOptions, SEQ_OUTPUT_FMT_ERR, append_plots_to_report, output_dict, parse,
+    parse_checksum, path_str, report_context, to_paths, to_py_err,
 };
 use crate::plot::{PlotOptions, write_plots};
 
@@ -68,7 +67,7 @@ pub(crate) struct MafConversion {
     filter: BlockFilter,
     write_unmatched: bool,
     output_prefix: Option<String>,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
@@ -90,7 +89,8 @@ impl MafConversion {
         min_score=None,
         write_unmatched=false,
         output_prefix=None,
-        checksum=None
+        checksum=None,
+        checksum_algorithm=None
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -109,6 +109,7 @@ impl MafConversion {
         write_unmatched: bool,
         output_prefix: Option<String>,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_files: Vec::new(),
@@ -129,7 +130,7 @@ impl MafConversion {
             },
             write_unmatched,
             output_prefix,
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }
@@ -221,7 +222,7 @@ pub(crate) struct MafSummary {
     ref_species: Option<String>,
     species: Option<Vec<String>>,
     plot: Option<PlotOptions>,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
@@ -235,7 +236,8 @@ impl MafSummary {
         ref_species=None,
         species=None,
         plot=None,
-        checksum=None
+        checksum=None,
+        checksum_algorithm=None
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -246,6 +248,7 @@ impl MafSummary {
         species: Option<Vec<String>>,
         plot: Option<PlotOptions>,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_files: Vec::new(),
@@ -256,7 +259,7 @@ impl MafSummary {
             ref_species,
             species,
             plot,
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

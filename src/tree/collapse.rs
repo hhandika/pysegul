@@ -6,12 +6,13 @@ use pyo3::{exceptions::PyValueError, prelude::*};
 use segul_core::{
     core::tree::collapse::{CollapseRule, TreeCollapse as Collapse},
     parser::tree::{TreeFmt, TreeOutputFmt},
-    report::ChecksumMode,
     writer::tree::TreeWriteOptions,
 };
 
 use super::{TREE_INPUT_FMT_ERR, TREE_OUTPUT_FMT_ERR, find_trees, write_options};
-use crate::common::{parse, parse_checksum, path_str, report_context, to_paths, to_py_err};
+use crate::common::{
+    ChecksumOptions, parse, parse_checksum, path_str, report_context, to_paths, to_py_err,
+};
 
 /// Collapse weakly supported branches into polytomies.
 ///
@@ -33,7 +34,7 @@ pub(crate) struct TreeCollapse {
     output_fmt: TreeOutputFmt,
     rule: CollapseRule,
     write_opts: TreeWriteOptions,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
@@ -49,7 +50,8 @@ impl TreeCollapse {
         translate=true,
         strip_annotations=false,
         gzip=false,
-        checksum=None
+        checksum=None,
+        checksum_algorithm=None
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -62,6 +64,7 @@ impl TreeCollapse {
         strip_annotations: bool,
         gzip: bool,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         if !cutoff.is_finite() || cutoff < 0.0 {
             return Err(PyValueError::new_err(format!(
@@ -81,7 +84,7 @@ impl TreeCollapse {
             output_fmt: parse(output_fmt, TREE_OUTPUT_FMT_ERR)?,
             rule,
             write_opts: write_options(translate, strip_annotations, gzip),
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

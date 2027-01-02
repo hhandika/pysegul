@@ -12,13 +12,13 @@ use segul_core::{
         types::{DataType, InputFmt},
     },
     plot::distance::plot_distance,
-    report::{ChecksumMode, spec::DistanceGroupingSpec},
+    report::spec::DistanceGroupingSpec,
     stats::distance::DistanceModel,
 };
 
 use crate::common::{
-    SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, append_plots_to_report, output_dict, parse,
-    parse_checksum, path_str, report_context, to_paths, to_py_err,
+    ChecksumOptions, SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, append_plots_to_report, output_dict,
+    parse, parse_checksum, path_str, report_context, to_paths, to_py_err,
 };
 use crate::plot::{PlotOptions, write_plots};
 
@@ -68,7 +68,7 @@ pub(crate) struct AlignmentDistance {
     grouping_spec: Option<DistanceGroupingSpec>,
     group_map_path: Option<PathBuf>,
     plot: Option<PlotOptions>,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
@@ -85,7 +85,8 @@ impl AlignmentDistance {
         long_format=false,
         output_prefix=None,
         plot=None,
-        checksum=None
+        checksum=None,
+        checksum_algorithm=None
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -99,6 +100,7 @@ impl AlignmentDistance {
         output_prefix: Option<String>,
         plot: Option<PlotOptions>,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         let datatype: DataType = parse(datatype, SEQ_DATA_TYPE_ERR)?;
         let model: DistanceModel = parse(model, MODEL_ERR)?;
@@ -124,7 +126,7 @@ impl AlignmentDistance {
             grouping_spec: None,
             group_map_path: None,
             plot,
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

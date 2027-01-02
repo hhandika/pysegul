@@ -9,12 +9,12 @@ use segul_core::{
         finder::SeqFileFinder,
         types::{DataType, InputFmt, OutputFmt},
     },
-    report::{ChecksumMode, report_path},
+    report::report_path,
 };
 
 use crate::common::{
-    SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse, parse_checksum, path_str,
-    report_context, to_paths, to_py_err,
+    ChecksumOptions, SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse,
+    parse_checksum, path_str, report_context, to_paths, to_py_err,
 };
 
 macro_rules! filter_seq {
@@ -48,20 +48,21 @@ pub(crate) struct SequenceFiltering {
     datatype: DataType,
     output_path: PathBuf,
     output_fmt: OutputFmt,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
 #[pymethods]
 impl SequenceFiltering {
     #[new]
-    #[pyo3(signature = (input_fmt, datatype, output_path, output_fmt, checksum=None))]
+    #[pyo3(signature = (input_fmt, datatype, output_path, output_fmt, checksum=None, checksum_algorithm=None))]
     fn new(
         input_fmt: &str,
         datatype: &str,
         output_path: &str,
         output_fmt: &str,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_files: Vec::new(),
@@ -70,7 +71,7 @@ impl SequenceFiltering {
             datatype: parse(datatype, SEQ_DATA_TYPE_ERR)?,
             output_path: PathBuf::from(output_path),
             output_fmt: parse(output_fmt, SEQ_OUTPUT_FMT_ERR)?,
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

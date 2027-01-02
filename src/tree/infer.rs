@@ -9,14 +9,13 @@ use segul_core::{
         finder::SeqFileFinder,
         types::{DataType, InputFmt},
     },
-    report::ChecksumMode,
     stats::distance::DistanceModel,
 };
 
 use super::{TREE_OUTPUT_FMT_ERR, rooting_method, write_options};
 use crate::common::{
-    SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, output_dict, parse, parse_checksum, path_str,
-    report_context, to_paths, to_py_err,
+    ChecksumOptions, SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, output_dict, parse, parse_checksum,
+    path_str, report_context, to_paths, to_py_err,
 };
 
 const METHOD_ERR: &str = "Invalid tree method. Valid options: 'nj', 'bionj', 'mp'";
@@ -62,7 +61,7 @@ pub(crate) struct TreeInference {
     output_path: PathBuf,
     options: TreeEstimateOptions,
     output_prefix: Option<String>,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
@@ -89,7 +88,8 @@ impl TreeInference {
         translate=true,
         gzip=false,
         output_prefix=None,
-        checksum=None
+        checksum=None,
+        checksum_algorithm=None
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -113,6 +113,7 @@ impl TreeInference {
         gzip: bool,
         output_prefix: Option<String>,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         let datatype: DataType = parse(datatype, SEQ_DATA_TYPE_ERR)?;
         let method: TreeMethod = parse(method, METHOD_ERR)?;
@@ -153,7 +154,7 @@ impl TreeInference {
             output_path: PathBuf::from(output_path),
             options,
             output_prefix,
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

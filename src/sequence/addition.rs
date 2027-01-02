@@ -9,12 +9,12 @@ use segul_core::{
         finder::SeqFileFinder,
         types::{DataType, InputFmt, OutputFmt},
     },
-    report::{ChecksumMode, report_path},
+    report::report_path,
 };
 
 use crate::common::{
-    SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, parse, parse_checksum, parse_fasta_fmt, path_str,
-    report_context, to_paths, to_py_err,
+    ChecksumOptions, SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, parse, parse_checksum, parse_fasta_fmt,
+    path_str, report_context, to_paths, to_py_err,
 };
 
 /// Add sequences from the input files to destination files.
@@ -35,14 +35,14 @@ pub(crate) struct SequenceAddition {
     output_path: PathBuf,
     output_fmt: OutputFmt,
     added_only: bool,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
 #[pymethods]
 impl SequenceAddition {
     #[new]
-    #[pyo3(signature = (input_fmt, datatype, output_path, output_fmt="fasta", added_only=false, checksum=None))]
+    #[pyo3(signature = (input_fmt, datatype, output_path, output_fmt="fasta", added_only=false, checksum=None, checksum_algorithm=None))]
     fn new(
         input_fmt: &str,
         datatype: &str,
@@ -50,6 +50,7 @@ impl SequenceAddition {
         output_fmt: &str,
         added_only: bool,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_files: Vec::new(),
@@ -59,7 +60,7 @@ impl SequenceAddition {
             output_path: PathBuf::from(output_path),
             output_fmt: parse_fasta_fmt(output_fmt)?,
             added_only,
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

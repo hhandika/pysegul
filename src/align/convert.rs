@@ -7,12 +7,12 @@ use segul_core::{
         finder::SeqFileFinder,
         types::{DataType, InputFmt, OutputFmt},
     },
-    report::{ChecksumMode, report_path},
+    report::report_path,
 };
 
 use crate::common::{
-    SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse, parse_checksum, path_str,
-    report_context, to_paths, to_py_err,
+    ChecksumOptions, SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse,
+    parse_checksum, path_str, report_context, to_paths, to_py_err,
 };
 
 /// Convert alignments to another format.
@@ -31,14 +31,14 @@ pub(crate) struct AlignmentConversion {
     output_path: PathBuf,
     output_fmt: OutputFmt,
     sort_sequence: bool,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
 #[pymethods]
 impl AlignmentConversion {
     #[new]
-    #[pyo3(signature = (input_fmt, datatype, output_path, output_fmt, sort_sequence=false, checksum=None))]
+    #[pyo3(signature = (input_fmt, datatype, output_path, output_fmt, sort_sequence=false, checksum=None, checksum_algorithm=None))]
     fn new(
         input_fmt: &str,
         datatype: &str,
@@ -46,6 +46,7 @@ impl AlignmentConversion {
         output_fmt: &str,
         sort_sequence: bool,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_files: Vec::new(),
@@ -55,7 +56,7 @@ impl AlignmentConversion {
             output_path: PathBuf::from(output_path),
             output_fmt: parse(output_fmt, SEQ_OUTPUT_FMT_ERR)?,
             sort_sequence,
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

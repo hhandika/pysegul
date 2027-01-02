@@ -9,12 +9,13 @@ use segul_core::{
         delimited,
         tree::{ParseOptions, TreeFmt, TreeOutputFmt},
     },
-    report::ChecksumMode,
     writer::tree::TreeWriteOptions,
 };
 
 use super::{TREE_INPUT_FMT_ERR, TREE_OUTPUT_FMT_ERR, find_trees, write_options};
-use crate::common::{parse, parse_checksum, path_str, report_context, to_paths, to_py_err};
+use crate::common::{
+    ChecksumOptions, parse, parse_checksum, path_str, report_context, to_paths, to_py_err,
+};
 
 /// Old and new names listed by a dry run.
 type RenamedTips = Option<Vec<(String, String)>>;
@@ -38,7 +39,7 @@ pub(crate) struct TreeRenaming {
     output_fmt: TreeOutputFmt,
     dry_run: bool,
     write_opts: TreeWriteOptions,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
@@ -53,7 +54,8 @@ impl TreeRenaming {
         translate=true,
         strip_annotations=false,
         gzip=false,
-        checksum=None
+        checksum=None,
+        checksum_algorithm=None
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -65,6 +67,7 @@ impl TreeRenaming {
         strip_annotations: bool,
         gzip: bool,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_files: Vec::new(),
@@ -74,7 +77,7 @@ impl TreeRenaming {
             output_fmt: parse(output_fmt, TREE_OUTPUT_FMT_ERR)?,
             dry_run,
             write_opts: write_options(translate, strip_annotations, gzip),
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

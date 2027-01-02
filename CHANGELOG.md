@@ -7,8 +7,11 @@
 - Export a tree or an alignment's character counts with `PlotOptions.export_tree` and `PlotOptions.export_characters`, including editable Typst source.
 - Phylogenetic tree inference, summary trees, tree distances, format conversion, tip renaming, and weak-branch collapsing.
 - Write combined alignment summaries, per-locus taxon tables, and optional charts in one run.
-- Reproducible JSON reports across all tasks with SHA-256 checksums of input and output files, plus helpers to verify, rerun, and export workflows and Methods text.
+- Reproducible JSON reports across all tasks with checksums of input and output files, plus helpers to verify, rerun, and export workflows and Methods text.
+- SHA-256 checksums by default, or BLAKE3 with `checksum_algorithm`.
 - Download reads, genome assemblies, and sequences from GenBank and ENA by accession.
+- Download published datasets from Zenodo and Figshare.
+- Reports for downloads, which can be verified and repeated.
 - Sequence sorting option for alignment concatenation.
 - More alignment trimming methods, which can be combined.
 - Draw figures exported from the SEGUI composer again from their report with `run_report`.

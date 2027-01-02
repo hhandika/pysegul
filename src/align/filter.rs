@@ -8,14 +8,14 @@ use segul_core::{
         types::{DataType, InputFmt, OutputFmt, PartitionFmt},
     },
     report::{
-        ChecksumMode, report_path,
+        report_path,
         spec::{AlignFilterCriterion, AlignFilterParams, canonical},
     },
 };
 
 use crate::common::{
-    SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse, parse_checksum, path_str,
-    report_context, to_paths, to_py_err,
+    ChecksumOptions, SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse,
+    parse_checksum, path_str, report_context, to_paths, to_py_err,
 };
 
 use super::PARTITION_FMT_ERR;
@@ -41,14 +41,14 @@ pub(crate) struct AlignmentFiltering {
     output_fmt: OutputFmt,
     // Prefix and partition format of the concatenated alignment.
     concat: Option<(PathBuf, PartitionFmt)>,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
 #[pymethods]
 impl AlignmentFiltering {
     #[new]
-    #[pyo3(signature = (input_fmt, datatype, output_path, output_fmt, is_concat=false, prefix=None, partition_fmt=None, checksum=None))]
+    #[pyo3(signature = (input_fmt, datatype, output_path, output_fmt, is_concat=false, prefix=None, partition_fmt=None, checksum=None, checksum_algorithm=None))]
     #[allow(clippy::too_many_arguments)]
     fn new(
         input_fmt: &str,
@@ -59,6 +59,7 @@ impl AlignmentFiltering {
         prefix: Option<String>,
         partition_fmt: Option<String>,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         let concat = if is_concat {
             match (prefix, partition_fmt) {
@@ -82,7 +83,7 @@ impl AlignmentFiltering {
             output_path: PathBuf::from(output_path),
             output_fmt: parse(output_fmt, SEQ_OUTPUT_FMT_ERR)?,
             concat,
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

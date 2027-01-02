@@ -22,7 +22,7 @@ use segul_core::stats::{
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::common::{parse, parse_checksum, to_paths, to_py_err};
+use crate::common::{parse, parse_checksum_options, to_paths, to_py_err};
 
 const QC_PROFILE_ERR: &str =
     "Invalid QC profile. Valid options: 'auto', 'short-wgs', 'amplicon', 'long-ont', 'long-hifi'";
@@ -102,7 +102,7 @@ fn load_report(py: Python<'_>, path: &str) -> PyResult<Py<PyAny>> {
     to_py(py, &report)
 }
 
-/// Verify SHA-256 checksums and file sizes recorded in a `report.json`.
+/// Verify checksums and file sizes recorded in a `report.json`.
 ///
 /// scope: 'all', 'inputs', or 'outputs'.
 /// input_dir: Override base directory for input files when the report moved.
@@ -142,7 +142,8 @@ fn verify_report(
 /// viewers. Edits need the file they were made to; set it with `input` when
 /// it was replaced or moved.
 #[pyfunction]
-#[pyo3(signature = (path, output_dir, input_dir=None, checksum=None, verify_inputs=true, input=None))]
+#[pyo3(signature = (path, output_dir, input_dir=None, checksum=None, verify_inputs=true, input=None, checksum_algorithm=None))]
+#[allow(clippy::too_many_arguments)]
 fn run_report(
     py: Python<'_>,
     path: &str,
@@ -151,14 +152,16 @@ fn run_report(
     checksum: Option<&str>,
     verify_inputs: bool,
     input: Option<&str>,
+    checksum_algorithm: Option<&str>,
 ) -> PyResult<Py<PyAny>> {
-    let checksum_mode = checksum.map(|c| parse_checksum(Some(c))).transpose()?;
+    let (checksum_mode, checksum_algorithm) = parse_checksum_options(checksum, checksum_algorithm)?;
     let opts = RerunOptions {
         input_base: input_dir.map(|p| Path::new(p).to_path_buf()),
         output_dir: Some(Path::new(output_dir).to_path_buf()),
         input_file: input.map(|p| Path::new(p).to_path_buf()),
         verify_inputs,
         checksum_mode,
+        checksum_algorithm,
         frontend: FrontendInfo::python(env!("CARGO_PKG_VERSION")),
         ..Default::default()
     };
@@ -168,7 +171,7 @@ fn run_report(
 
 /// Replay a multi-step `segul-workflow.json` recipe into `output_dir`.
 #[pyfunction]
-#[pyo3(signature = (path, output_dir, input_dir=None, checksum=None, verify_inputs=true))]
+#[pyo3(signature = (path, output_dir, input_dir=None, checksum=None, verify_inputs=true, checksum_algorithm=None))]
 fn run_workflow(
     py: Python<'_>,
     path: &str,
@@ -176,13 +179,15 @@ fn run_workflow(
     input_dir: Option<&str>,
     checksum: Option<&str>,
     verify_inputs: bool,
+    checksum_algorithm: Option<&str>,
 ) -> PyResult<Py<PyAny>> {
-    let checksum_mode = checksum.map(|c| parse_checksum(Some(c))).transpose()?;
+    let (checksum_mode, checksum_algorithm) = parse_checksum_options(checksum, checksum_algorithm)?;
     let opts = RerunOptions {
         input_base: input_dir.map(|p| Path::new(p).to_path_buf()),
         output_dir: Some(Path::new(output_dir).to_path_buf()),
         verify_inputs,
         checksum_mode,
+        checksum_algorithm,
         frontend: FrontendInfo::python(env!("CARGO_PKG_VERSION")),
         ..Default::default()
     };

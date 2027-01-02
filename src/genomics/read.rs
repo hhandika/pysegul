@@ -8,13 +8,12 @@ use segul_core::{
         types::{PhredOffset, SeqReadFmt, SummaryMode},
     },
     plot::read::plot_read_summary,
-    report::ChecksumMode,
     stats::fastq::{DEFAULT_DUP_SKETCH_SIZE, qc::QcProfile},
 };
 
 use crate::common::{
-    append_plots_to_report, output_dict, parse, parse_checksum, path_str, report_context, to_paths,
-    to_py_err,
+    ChecksumOptions, append_plots_to_report, output_dict, parse, parse_checksum, path_str,
+    report_context, to_paths, to_py_err,
 };
 use crate::plot::{PlotOptions, write_plots};
 
@@ -52,7 +51,7 @@ pub(crate) struct ReadSummary {
     dup_sketch_size: usize,
     qc_profile: QcProfile,
     plot: Option<PlotOptions>,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
@@ -68,7 +67,8 @@ impl ReadSummary {
         dup_sketch_size=DEFAULT_DUP_SKETCH_SIZE,
         plot=None,
         qc_profile="auto",
-        checksum=None
+        checksum=None,
+        checksum_algorithm=None
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -81,6 +81,7 @@ impl ReadSummary {
         plot: Option<PlotOptions>,
         qc_profile: &str,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_files: Vec::new(),
@@ -93,7 +94,7 @@ impl ReadSummary {
             dup_sketch_size,
             qc_profile: parse(qc_profile, QC_PROFILE_ERR)?,
             plot,
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

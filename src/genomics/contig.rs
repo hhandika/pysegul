@@ -5,12 +5,11 @@ use segul_core::{
     core::contig::summarize::ContigSummaryHandler,
     helper::{finder::ContigFileFinder, types::ContigFmt},
     plot::contig::plot_contig_summary,
-    report::ChecksumMode,
 };
 
 use crate::common::{
-    append_plots_to_report, output_dict, parse, parse_checksum, path_str, report_context, to_paths,
-    to_py_err,
+    ChecksumOptions, append_plots_to_report, output_dict, parse, parse_checksum, path_str,
+    report_context, to_paths, to_py_err,
 };
 use crate::plot::{PlotOptions, write_plots};
 
@@ -34,7 +33,7 @@ pub(crate) struct ContigSummary {
     output_dir: PathBuf,
     output_prefix: Option<String>,
     plot: Option<PlotOptions>,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     min_length: usize,
     last_report: Option<PathBuf>,
 }
@@ -42,7 +41,7 @@ pub(crate) struct ContigSummary {
 #[pymethods]
 impl ContigSummary {
     #[new]
-    #[pyo3(signature = (input_fmt, output_dir, output_prefix=None, plot=None, checksum=None, min_length=0))]
+    #[pyo3(signature = (input_fmt, output_dir, output_prefix=None, plot=None, checksum=None, min_length=0, checksum_algorithm=None))]
     fn new(
         input_fmt: &str,
         output_dir: &str,
@@ -50,6 +49,7 @@ impl ContigSummary {
         plot: Option<PlotOptions>,
         checksum: Option<&str>,
         min_length: usize,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_files: Vec::new(),
@@ -58,7 +58,7 @@ impl ContigSummary {
             output_dir: PathBuf::from(output_dir),
             output_prefix,
             plot,
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             min_length,
             last_report: None,
         })

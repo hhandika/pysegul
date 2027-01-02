@@ -13,14 +13,14 @@ use segul_core::{
     },
     parser::delimited,
     report::{
-        ChecksumMode, report_path,
+        report_path,
         spec::{SequenceRenameParams, canonical},
     },
 };
 
 use crate::common::{
-    SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse, parse_checksum, path_str,
-    report_context, to_paths, to_py_err,
+    ChecksumOptions, SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse,
+    parse_checksum, path_str, report_context, to_paths, to_py_err,
 };
 
 macro_rules! rename_seq {
@@ -71,14 +71,14 @@ pub(crate) struct SequenceRenaming {
     output_path: PathBuf,
     output_format: OutputFmt,
     dry_run: bool,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
 #[pymethods]
 impl SequenceRenaming {
     #[new]
-    #[pyo3(signature = (input_fmt, datatype, output_path, output_format, dry_run=false, checksum=None))]
+    #[pyo3(signature = (input_fmt, datatype, output_path, output_format, dry_run=false, checksum=None, checksum_algorithm=None))]
     fn new(
         input_fmt: &str,
         datatype: &str,
@@ -86,6 +86,7 @@ impl SequenceRenaming {
         output_format: &str,
         dry_run: bool,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_files: Vec::new(),
@@ -95,7 +96,7 @@ impl SequenceRenaming {
             output_path: PathBuf::from(output_path),
             output_format: parse(output_format, SEQ_OUTPUT_FMT_ERR)?,
             dry_run,
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

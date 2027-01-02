@@ -10,13 +10,12 @@ use segul_core::{
     },
     parser::tree::TreeFmt,
     plot::tree::plot_tree_distance,
-    report::ChecksumMode,
 };
 
 use super::{TREE_INPUT_FMT_ERR, find_trees, parse_burnin, rooted_mode};
 use crate::common::{
-    append_plots_to_report, output_dict, parse, parse_checksum, path_str, report_context, to_paths,
-    to_py_err,
+    ChecksumOptions, append_plots_to_report, output_dict, parse, parse_checksum, path_str,
+    report_context, to_paths, to_py_err,
 };
 use crate::plot::{PlotOptions, write_plots};
 
@@ -54,7 +53,7 @@ pub(crate) struct TreeDistance {
     options: TreeDistanceOptions,
     output_prefix: Option<String>,
     plot: Option<PlotOptions>,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
@@ -77,7 +76,8 @@ impl TreeDistance {
         long_format=false,
         output_prefix=None,
         plot=None,
-        checksum=None
+        checksum=None,
+        checksum_algorithm=None
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -97,6 +97,7 @@ impl TreeDistance {
         output_prefix: Option<String>,
         plot: Option<PlotOptions>,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         if target.is_some() && against.is_some() {
             return Err(PyValueError::new_err(
@@ -127,7 +128,7 @@ impl TreeDistance {
             options,
             output_prefix,
             plot,
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

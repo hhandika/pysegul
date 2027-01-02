@@ -7,10 +7,12 @@ use segul_core::{
         partition::construct_partition_path,
         types::{DataType, PartitionFmt},
     },
-    report::{ChecksumMode, report_path},
+    report::report_path,
 };
 
-use crate::common::{SEQ_DATA_TYPE_ERR, parse, parse_checksum, path_str, report_context};
+use crate::common::{
+    ChecksumOptions, SEQ_DATA_TYPE_ERR, parse, parse_checksum, path_str, report_context,
+};
 
 use super::PARTITION_FMT_ERR;
 
@@ -28,14 +30,14 @@ pub(crate) struct PartitionConversion {
     output_dir: PathBuf,
     output_format: PartitionFmt,
     check_partition: bool,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
 #[pymethods]
 impl PartitionConversion {
     #[new]
-    #[pyo3(signature = (input_fmt, datatype, output_dir, output_fmt, check_partition=true, checksum=None))]
+    #[pyo3(signature = (input_fmt, datatype, output_dir, output_fmt, check_partition=true, checksum=None, checksum_algorithm=None))]
     fn new(
         input_fmt: &str,
         datatype: &str,
@@ -43,6 +45,7 @@ impl PartitionConversion {
         output_fmt: &str,
         check_partition: bool,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_fmt: parse(input_fmt, PARTITION_FMT_ERR)?,
@@ -50,7 +53,7 @@ impl PartitionConversion {
             output_dir: PathBuf::from(output_dir),
             output_format: parse(output_fmt, PARTITION_FMT_ERR)?,
             check_partition,
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

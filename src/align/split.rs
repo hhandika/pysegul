@@ -4,12 +4,12 @@ use pyo3::prelude::*;
 use segul_core::{
     core::align::split,
     helper::types::{DataType, InputFmt, OutputFmt, PartitionFmt},
-    report::{ChecksumMode, report_path},
+    report::report_path,
 };
 
 use crate::common::{
-    SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse, parse_checksum, path_str,
-    report_context, to_py_err,
+    ChecksumOptions, SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse,
+    parse_checksum, path_str, report_context, to_py_err,
 };
 
 use super::PARTITION_FMT_ERR;
@@ -36,7 +36,7 @@ pub(crate) struct AlignmentSplitting {
     check_partition: bool,
     output_prefix: Option<String>,
     input_partition: Option<PathBuf>,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
@@ -53,7 +53,8 @@ impl AlignmentSplitting {
         check_partition=true,
         input_partition=None,
         output_prefix=None,
-        checksum=None
+        checksum=None,
+        checksum_algorithm=None
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -67,6 +68,7 @@ impl AlignmentSplitting {
         input_partition: Option<String>,
         output_prefix: Option<String>,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_path: PathBuf::from(input_path),
@@ -78,7 +80,7 @@ impl AlignmentSplitting {
             check_partition,
             output_prefix,
             input_partition: input_partition.map(PathBuf::from),
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

@@ -6,7 +6,6 @@ use pyo3::{prelude::*, types::PyDict};
 use segul_core::{
     core::tree::summary::{TreeSummarization, TreeSummaryOptions},
     parser::tree::TreeFmt,
-    report::ChecksumMode,
 };
 
 use super::{
@@ -14,7 +13,8 @@ use super::{
     write_options,
 };
 use crate::common::{
-    output_dict, parse, parse_checksum, path_str, report_context, to_paths, to_py_err,
+    ChecksumOptions, output_dict, parse, parse_checksum, path_str, report_context, to_paths,
+    to_py_err,
 };
 
 const METHOD_ERR: &str =
@@ -61,7 +61,7 @@ pub(crate) struct TreeSummary {
     output_path: PathBuf,
     options: TreeSummaryOptions,
     output_prefix: Option<String>,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
@@ -90,7 +90,8 @@ impl TreeSummary {
         strip_annotations=false,
         gzip=false,
         output_prefix=None,
-        checksum=None
+        checksum=None,
+        checksum_algorithm=None
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -116,6 +117,7 @@ impl TreeSummary {
         gzip: bool,
         output_prefix: Option<String>,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         let options = TreeSummaryOptions {
             method: parse(method, METHOD_ERR)?,
@@ -141,7 +143,7 @@ impl TreeSummary {
             output_path: PathBuf::from(output_path),
             options,
             output_prefix,
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

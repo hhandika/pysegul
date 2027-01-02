@@ -9,12 +9,12 @@ use segul_core::{
         finder::SeqFileFinder,
         types::{DataType, InputFmt},
     },
-    report::{ChecksumMode, report_path},
+    report::report_path,
 };
 
 use crate::common::{
-    SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, parse, parse_checksum, path_str, report_context,
-    to_paths, to_py_err,
+    ChecksumOptions, SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, parse, parse_checksum, path_str,
+    report_context, to_paths, to_py_err,
 };
 
 /// Extract unique IDs across many sequence files.
@@ -34,14 +34,14 @@ pub(crate) struct IDExtraction {
     output_path: PathBuf,
     output_prefix: Option<String>,
     map_id: bool,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
 #[pymethods]
 impl IDExtraction {
     #[new]
-    #[pyo3(signature = (input_fmt, datatype, output_path, map_id=false, output_prefix=None, checksum=None))]
+    #[pyo3(signature = (input_fmt, datatype, output_path, map_id=false, output_prefix=None, checksum=None, checksum_algorithm=None))]
     fn new(
         input_fmt: &str,
         datatype: &str,
@@ -49,6 +49,7 @@ impl IDExtraction {
         map_id: bool,
         output_prefix: Option<String>,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_files: Vec::new(),
@@ -58,7 +59,7 @@ impl IDExtraction {
             output_path: PathBuf::from(output_path),
             output_prefix,
             map_id,
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

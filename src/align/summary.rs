@@ -8,12 +8,11 @@ use segul_core::{
         types::{DataType, InputFmt},
     },
     plot::align::plot_alignment_summary,
-    report::ChecksumMode,
 };
 
 use crate::common::{
-    SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, append_plots_to_report, output_dict, parse,
-    parse_checksum, path_str, report_context, to_paths, to_py_err,
+    ChecksumOptions, SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, append_plots_to_report, output_dict,
+    parse, parse_checksum, path_str, report_context, to_paths, to_py_err,
 };
 use crate::plot::{PlotOptions, write_plots};
 
@@ -29,6 +28,7 @@ const INTERVAL_ERR: &str = "Invalid summary interval. Valid options: 1, 2, 5, 10
 /// per_locus: Also write one taxon table per locus in the per_locus directory.
 /// plot: Write charts of the combined summary.
 /// checksum: Record file checksums for 'inputs', 'outputs', 'all', or 'none'.
+/// checksum_algorithm: 'sha256' or 'blake3'.
 ///
 /// Both run methods return 'locus', 'taxon', 'text', and 'report' paths,
 /// 'per_locus_dir' (None unless requested), and a list of 'plots'.
@@ -43,7 +43,7 @@ pub(crate) struct AlignmentSummary {
     output_prefix: Option<String>,
     per_locus: bool,
     plot: Option<PlotOptions>,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
@@ -58,7 +58,8 @@ impl AlignmentSummary {
         output_prefix=None,
         per_locus=false,
         plot=None,
-        checksum=None
+        checksum=None,
+        checksum_algorithm=None
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -70,6 +71,7 @@ impl AlignmentSummary {
         per_locus: bool,
         plot: Option<PlotOptions>,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         if ![1, 2, 5, 10].contains(&summary_interval) {
             return Err(PyValueError::new_err(format!(
@@ -87,7 +89,7 @@ impl AlignmentSummary {
             output_prefix,
             per_locus,
             plot,
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

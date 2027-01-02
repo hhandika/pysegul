@@ -9,12 +9,12 @@ use segul_core::{
         finder::SeqFileFinder,
         types::{DataType, GeneticCodes, InputFmt, OutputFmt},
     },
-    report::{ChecksumMode, report_path},
+    report::report_path,
 };
 
 use crate::common::{
-    SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse, parse_checksum, path_str,
-    report_context, to_paths, to_py_err,
+    ChecksumOptions, SEQ_DATA_TYPE_ERR, SEQ_INPUT_FMT_ERR, SEQ_OUTPUT_FMT_ERR, parse,
+    parse_checksum, path_str, report_context, to_paths, to_py_err,
 };
 
 const TRANSLATION_TABLE_ERR: &str =
@@ -38,7 +38,7 @@ pub(crate) struct SequenceTranslation {
     output_format: OutputFmt,
     translation_table: GeneticCodes,
     reading_frame: Option<usize>,
-    checksum: ChecksumMode,
+    checksum: ChecksumOptions,
     last_report: Option<PathBuf>,
 }
 
@@ -52,7 +52,8 @@ impl SequenceTranslation {
         output_format,
         table="1",
         reading_frame=None,
-        checksum=None
+        checksum=None,
+        checksum_algorithm=None
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -63,6 +64,7 @@ impl SequenceTranslation {
         table: &str,
         reading_frame: Option<usize>,
         checksum: Option<&str>,
+        checksum_algorithm: Option<&str>,
     ) -> PyResult<Self> {
         Ok(Self {
             input_files: Vec::new(),
@@ -73,7 +75,7 @@ impl SequenceTranslation {
             output_format: parse(output_format, SEQ_OUTPUT_FMT_ERR)?,
             translation_table: parse(table, TRANSLATION_TABLE_ERR)?,
             reading_frame,
-            checksum: parse_checksum(checksum)?,
+            checksum: parse_checksum(checksum, checksum_algorithm)?,
             last_report: None,
         })
     }

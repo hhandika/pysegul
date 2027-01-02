@@ -48,7 +48,7 @@ print(outputs['per_locus_dir'], outputs['taxon'])
 print(pysegul.verify_report(outputs['report'])['passed'])
 ```
 
-Run reports record SHA-256 checksums of input and output files. Set `checksum='none'` to skip them. `run_report` also draws figures exported from the SEGUI composer again from their report.
+Run reports record SHA-256 checksums of input and output files. Set `checksum='none'` to skip them, or `checksum_algorithm='blake3'` to use BLAKE3. `run_report` also draws figures exported from the SEGUI composer again from their report.
 
 Version 1.0.0 also adds run reports, verification, reruns, workflow export, sequence sorting during concatenation, and read quality profiles. See [Charts and Reports](https://www.segul.app/docs/api-usage/python/plots_reports/) for the Python API.
 
@@ -67,8 +67,10 @@ The download and tree classes require **PySEGUL v1.0.0 or later**.
 | `segul align trim`          | `AlignmentTrimming`                          |
 | `segul align unalign`       | `AlignmentUnalignment`                       |
 | `segul download assembly`   | `AssemblyDownload`                           |
+| `segul download figshare`   | `FigshareDownload`                           |
 | `segul download reads`      | `ReadDownload`                               |
 | `segul download sequence`   | `SequenceDownload`                           |
+| `segul download zenodo`     | `ZenodoDownload`                             |
 | `segul partition convert`   | `PartitionConversion`                        |
 | `segul read summary`        | `ReadSummary`                                |
 | `segul contig summary`      | `ContigSummary`                              |

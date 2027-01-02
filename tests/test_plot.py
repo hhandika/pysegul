@@ -27,7 +27,7 @@ def test_export_tree(tmp_path):
     out = tmp_path / 'figures' / 'tree.typ'
     TYPST.export_tree(tree, out, labels={'sample_A': 'A'})
     source = out.read_text(encoding='utf-8')
-    assert '#block(width: 240.94pt' in source
+    assert '#let segul-tree() = block(width: 240.94pt' in source
     assert '"A"' in source and '"B"' in source and 'sample_A' not in source
     assert 'sample_A' in tree.read_text()
     with pytest.raises(FileExistsError):
